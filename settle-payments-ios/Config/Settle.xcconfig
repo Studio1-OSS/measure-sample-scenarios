@@ -1,0 +1,7 @@
+// The mock gateway from server/gateway.mjs. On a physical device, use your
+// Mac's LAN address. xcconfig treats "//" as a comment, hence the $().
+SETTLE_GATEWAY_URL = http:/$()/localhost:4242
+
+// Measure credentials live in Secrets.xcconfig, which git ignores.
+// Copy Secrets.xcconfig.example to get started.
+#include? "Secrets.xcconfig"
