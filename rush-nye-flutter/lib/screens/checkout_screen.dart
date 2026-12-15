@@ -56,13 +56,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       ..setAttributeInt('cart_items', _cart.itemCount)
       ..setAttributeString('restaurant_id', _cart.restaurant!.id);
     try {
-      final quote = await _state.api.quote(_cart, parent: span);
-      span.setCheckpoint('quote_ready');
-      final capacity = await _state.api.capacity(
+      // Patch 2: the quote and the rider capacity don't depend on each
+      // other, so fetch them at the same time instead of one after the other.
+      final quoteRequest = _state.api.quote(_cart, parent: span);
+      final capacityRequest = _state.api.capacity(
         _cart.restaurant!.id,
         parent: span,
       );
-      span.setCheckpoint('capacity_ready');
+      await Future.wait([quoteRequest, capacityRequest]);
+      final quote = await quoteRequest;
+      final capacity = await capacityRequest;
+      span.setCheckpoint('data_ready');
       if (!mounted) return;
       setState(() {
         _quote = quote;
