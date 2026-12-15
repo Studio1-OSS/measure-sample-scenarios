@@ -1,0 +1,5 @@
+// Copy to Measure.xcconfig (git-ignored) and fill in your app's credentials
+// from the Measure dashboard. xcconfig treats "//" as a comment, so write the
+// URL with $() between the slashes.
+MEASURE_API_KEY = msrsh_your_api_key
+MEASURE_API_URL = https:/$()/your-measure-host
