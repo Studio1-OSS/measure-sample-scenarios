@@ -1,0 +1,37 @@
+# Measure.sh samples
+
+Sample mobile apps monitored with [Measure.sh](https://measure.sh), the open source tool for monitoring mobile apps. Each app tells the story of a real kind of production bug: the release with the bug, the fix, and how Measure finds it and proves the fix worked.
+
+| Project | Platform | Industry | The bug |
+| --- | --- | --- | --- |
+| [Rush](rush-nye-flutter/) | Flutter, Shorebird | Food delivery | On New Year's Eve, checkout turns grey from 22:15. Nothing crashes. Two Shorebird patches fix it and make checkout faster. |
+| [Settle](settle-payments-ios/) | iOS, SwiftUI | Fintech | After paying at the bank, the app says "Payment failed" while the payment is still processing. Customers tap Try again and pay twice. |
+
+Each folder has:
+
+- `README.md`: what the app does and how to run it;
+- `ARTICLE.md`: a draft blog post that walks through the bug, the investigation in Measure and the fix;
+- a mock backend in `server/`, so the app runs without any real service.
+
+## Versions
+
+Each project's versions are git tags with the project's name in front:
+
+| Tag | What it is |
+| --- | --- |
+| `rush/release-1.0.0` | Rush store release, with the bug |
+| `rush/patch-1` | Shorebird patch that fixes checkout |
+| `rush/patch-2` | Shorebird patch that makes checkout faster |
+| `settle/v2.4.0` | Settle release, with the bug |
+| `settle/v2.4.1` | Settle release with the fix |
+
+`main` has the latest version of both apps.
+
+```bash
+git checkout rush/release-1.0.0   # see the bug
+git checkout main                 # back to the latest
+```
+
+## Measure credentials
+
+The apps read the Measure API key and URL from files that are not committed: `~/.gradle/gradle.properties` and `ios/Flutter/Measure.xcconfig` for Rush, `Config/Secrets.xcconfig` for Settle. Each project's README shows where to put them.

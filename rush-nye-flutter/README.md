@@ -1,14 +1,16 @@
 # Rush: hotfixing a Flutter app on New Year's Eve with Shorebird and Measure
 
-A food delivery app instrumented with [Measure](https://measure.sh) and shipped with [Shorebird](https://shorebird.dev) code push. It goes with the tutorial in [TUTORIAL.md](TUTORIAL.md).
+A food delivery app instrumented with [Measure](https://measure.sh) and shipped with [Shorebird](https://shorebird.dev) code push. It goes with the article draft in [ARTICLE.md](ARTICLE.md).
+
+On New Year's Eve, version 1.0.0 breaks checkout from about 22:15: the screen turns grey, but nothing crashes. The two Shorebird patches fix it and then make checkout faster, and Measure shows each step: the error, the session that led to it, which devices have the patch, and the slow requests in the checkout trace.
 
 ![Rush: home, menu, checkout and order tracking](screenshots/app-tour.png)
 
 | Tag | What it is |
 | --- | --- |
-| `release-1.0.0` | Store release. Checkout turns grey late at night. |
-| `patch-1` | Shorebird patch: fixes checkout. |
-| `patch-2` | Shorebird patch: checkout loads in about half the time. |
+| `rush/release-1.0.0` | Store release. Checkout turns grey late at night. |
+| `rush/patch-1` | Shorebird patch: fixes checkout. |
+| `rush/patch-2` | Shorebird patch: checkout loads in about half the time. |
 
 ## What's in the app
 
@@ -33,7 +35,11 @@ What Measure records:
 
 ## Run it
 
-You need Flutter 3.41+, Node 18+ and, for the patching steps, the [Shorebird CLI](https://docs.shorebird.dev).
+You need Flutter 3.41+, Node 18+ and, for the patching steps, the [Shorebird CLI](https://docs.shorebird.dev). Run everything from this folder:
+
+```bash
+cd rush-nye-flutter
+```
 
 1. Start the mock backend. It defaults to New Year's Eve load:
 
@@ -51,7 +57,7 @@ You need Flutter 3.41+, Node 18+ and, for the patching steps, the [Shorebird CLI
    flutter run --dart-define=RUSH_NOW=2026-12-31T22:30:00
    ```
 
-4. To see the bug, check out `release-1.0.0`, open Firecracker Momos, add something and tap **View cart**.
+4. To see the bug, run `git checkout rush/release-1.0.0`, open Firecracker Momos, add something and tap **View cart**.
 
 The Android emulator reaches the backend on `10.0.2.2`. For a physical device, add `--dart-define=RUSH_API=http://<your-lan-ip>:8787`.
 

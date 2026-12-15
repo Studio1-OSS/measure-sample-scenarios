@@ -1,11 +1,13 @@
 # Settle: monitoring a netbanking payment flow on iOS with Measure
 
-A SwiftUI app for paying a credit card bill, instrumented with [Measure](https://measure.sh). The customer leaves the app to approve the payment at their bank and comes back. It goes with the tutorial in [TUTORIAL.md](TUTORIAL.md).
+A SwiftUI app for paying a credit card bill, instrumented with [Measure](https://measure.sh). The customer leaves the app to approve the payment at their bank and comes back. It goes with the article draft in [ARTICLE.md](ARTICLE.md).
+
+In version 2.4.0, the app checks the payment once, right after the bank's redirect. The bank hasn't settled yet, so the app says "Payment failed", and **Try again** charges the customer a second time. Version 2.4.1 fixes it. Measure shows each step: the session, the `payment.confirm` spans, and an event that records what the customer was told next to what the gateway knew.
 
 | Tag | What it is |
 | --- | --- |
-| `v2.4.0` | Shipped release. Tells some customers a successful payment failed, and Try again charges them twice. |
-| `v2.4.1` | The fix. |
+| `settle/v2.4.0` | Shipped release. Tells some customers a successful payment failed, and Try again charges them twice. |
+| `settle/v2.4.1` | The fix. |
 
 ## What's in the app
 
@@ -27,7 +29,11 @@ What Measure records:
 
 ## Run it
 
-You need Xcode 15+, Node 18+ and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+You need Xcode 15+, Node 18+ and [XcodeGen](https://github.com/yonaskolb/XcodeGen). Run everything from this folder:
+
+```bash
+cd settle-payments-ios
+```
 
 1. Start the mock gateway. The bank takes 7 seconds to settle, like it can at month end:
 
@@ -47,7 +53,7 @@ You need Xcode 15+, Node 18+ and [XcodeGen](https://github.com/yonaskolb/XcodeGe
    xcodegen && open Settle.xcodeproj
    ```
 
-4. To see the bug, check out `v2.4.0`, pay the bill, approve at the bank, and tap **Try again** when the app says the payment failed.
+4. To see the bug, run `git checkout settle/v2.4.0`, pay the bill, approve at the bank, and tap **Try again** when the app says the payment failed.
 
 `curl -X POST localhost:4242/reset` starts the demo again. `curl localhost:4242/ledger` lists duplicate charges.
 
