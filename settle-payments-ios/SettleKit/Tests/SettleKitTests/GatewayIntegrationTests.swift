@@ -46,6 +46,29 @@ final class GatewayIntegrationTests: XCTestCase {
         }
     }
 
+    private func approveAtBank(_ payment: Payment) async throws {
+        var request = URLRequest(url: payment.actionUrl.appendingPathComponent("approve"))
+        request.httpMethod = "POST"
+        // The gateway answers with a redirect to settle://, which URLSession
+        // can't follow. The approval has happened by then.
+        _ = try? await URLSession.shared.data(for: request)
+    }
+
+    func testOneCheckRightAfterTheRedirectSeesProcessing() async throws {
+        let client = try client()
+        let payment = try await client.createPayment(request(), idempotencyKey: UUID().uuidString, headers: [:])
+        try await approveAtBank(payment)
+
+        // What 2.4.0 did: one check, then "Payment failed".
+        let once = try await client.fetchPayment(id: payment.id, timeout: 5, headers: [:])
+        XCTAssertEqual(once.status, .processing)
+
+        // What 2.4.1 does.
+        let result = try await PaymentConfirmer(gateway: client).confirm(paymentId: payment.id)
+        XCTAssertEqual(result.status, .succeeded)
+        XCTAssertNotNil(result.payment?.reference)
+    }
+
     func testTheSameKeyReturnsTheSamePayment() async throws {
         let client = try client()
         let request = request()

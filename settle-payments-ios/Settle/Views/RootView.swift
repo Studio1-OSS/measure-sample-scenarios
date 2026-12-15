@@ -39,7 +39,7 @@ struct RootView: View {
             case .confirming:
                 // Back from the bank: show the customer where their payment is.
                 showingPay = true
-            case .succeeded, .failed:
+            case .succeeded, .failed, .stillProcessing:
                 Task { await model.refresh() }
             default:
                 break

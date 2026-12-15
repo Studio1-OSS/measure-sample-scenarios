@@ -177,10 +177,23 @@ struct PaymentProgressView: View {
                 icon("building.columns", .settleAccent)
                 title("Approve the payment with \(bankName)")
                 detail("We opened \(bankName)'s NetBanking page. Once you approve, you'll come straight back here.")
+                Button("I've approved it. Check status") {
+                    Task { await payments.checkStatus() }
+                }
             case .confirming:
                 ProgressView().controlSize(.large)
                 title("Confirming with \(bankName)…")
                 detail("This usually takes a few seconds.")
+            case .stillProcessing:
+                icon("clock.badge.checkmark", .settleAmber)
+                title("\(bankName) is still confirming your payment")
+                detail("Please don't pay again. Banks can take a few minutes at month end. You can close this; we'll keep the payment on Home until it's confirmed.")
+                Button {
+                    Task { await payments.checkStatus() }
+                } label: {
+                    Text("Check again").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+                }
+                .buttonStyle(.borderedProminent)
             case .failed(let message):
                 icon("xmark.octagon.fill", .red)
                 title("Payment didn't go through")
