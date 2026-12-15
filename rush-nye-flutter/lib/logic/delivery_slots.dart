@@ -48,12 +48,15 @@ List<DeliverySlot> deliverySlots({
   return slots;
 }
 
-/// The slot the checkout screen selects for the customer.
+/// The slot the checkout screen selects for the customer: the earliest one.
 ///
-/// We default to the earliest slot tonight; customers ordering in the evening
-/// almost always want food tonight.
-DeliverySlot defaultSlot(List<DeliverySlot> slots, DateTime now) {
-  return slots.firstWhere((slot) => _sameDay(slot.start, now));
+/// Returns null when there is no slot left, for example when the kitchen is
+/// about to close or riders are booked for every remaining slot.
+///
+/// Patch 1: this used to pick "the earliest slot tonight" with `firstWhere`,
+/// which threw a StateError whenever every slot started after midnight.
+DeliverySlot? defaultSlot(List<DeliverySlot> slots, DateTime now) {
+  return slots.isEmpty ? null : slots.first;
 }
 
 bool isAfterMidnight(DeliverySlot slot, DateTime now) =>

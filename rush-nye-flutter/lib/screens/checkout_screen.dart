@@ -241,18 +241,23 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             '${capacity.ridersAvailable} riders nearby',
             style: Theme.of(context).textTheme.bodySmall,
           ),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final slot in slots)
-                ChoiceChip(
-                  label: Text(_slotLabel(slot, now)),
-                  selected: slot == selected,
-                  onSelected: (_) => setState(() => _selectedSlot = slot),
+          child: slots.isEmpty
+              ? const Text(
+                  'No delivery slots left tonight. Riders are fully booked '
+                  'or the kitchen is about to close.',
+                )
+              : Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final slot in slots)
+                      ChoiceChip(
+                        label: Text(_slotLabel(slot, now)),
+                        selected: slot == selected,
+                        onSelected: (_) => setState(() => _selectedSlot = slot),
+                      ),
+                  ],
                 ),
-            ],
-          ),
         ),
         const SizedBox(height: 12),
         SectionCard(

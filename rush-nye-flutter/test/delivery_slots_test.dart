@@ -49,10 +49,23 @@ void main() {
     });
   });
 
-  test('defaultSlot picks the earliest slot tonight', () {
-    final now = DateTime(2026, 12, 31, 20, 10);
-    final slots = deliverySlots(restaurant: biryani, now: now);
-    expect(defaultSlot(slots, now), slots.first);
+  group('defaultSlot', () {
+    test('picks the earliest slot', () {
+      final now = DateTime(2026, 12, 31, 20, 10);
+      final slots = deliverySlots(restaurant: biryani, now: now);
+      expect(defaultSlot(slots, now), slots.first);
+    });
+
+    // The New Year's Eve bug: at 23:42 the only slot starts after midnight.
+    test('picks a slot after midnight when none is left tonight', () {
+      final now = DateTime(2026, 12, 31, 23, 42);
+      final slots = deliverySlots(restaurant: biryani, now: now);
+      expect(defaultSlot(slots, now)?.start, DateTime(2027, 1, 1, 0, 30));
+    });
+
+    test('returns null when no slot is left', () {
+      expect(defaultSlot(const [], DateTime(2026, 12, 31, 23, 42)), isNull);
+    });
   });
 
   group('Restaurant.isOpenAt', () {
