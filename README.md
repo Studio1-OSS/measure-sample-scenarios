@@ -5,7 +5,7 @@ Sample mobile apps monitored with [Measure.sh](https://measure.sh), the open sou
 | Project | Platform | Industry | The bug |
 | --- | --- | --- | --- |
 | [Rush](rush-nye-flutter/) | Flutter, Shorebird | Food delivery | On New Year's Eve, checkout turns grey from 22:15. Nothing crashes. Two Shorebird patches fix it and make checkout faster. |
-| [Settle](settle-payments-ios/) | iOS, SwiftUI | Fintech | After paying at the bank, the app says "Payment failed" while the payment is still processing. Customers tap Try again and pay twice. |
+| [Settle](settle-payments-ios/) | iOS, SwiftUI | Fintech | Monitoring a payments app under India's DPDP Act: consent, an allowlist and a CI privacy audit, so nothing personal reaches Measure. And the double-charge bug it still caught. |
 | [Boundary](boundary-live-stream-rn/) | React Native, Expo | Live sports streaming | In the final overs of a cricket final, the video keeps buffering. The app's own score overlay is taking the bandwidth, and the UI stutters every second. The fix ships as an Expo update. |
 
 Each folder has:
@@ -25,6 +25,7 @@ Each project's versions are git tags with the project's name in front:
 | `rush/patch-2` | Shorebird patch that makes checkout faster |
 | `settle/v2.4.0` | Settle release, with the bug |
 | `settle/v2.4.1` | Settle release with the fix |
+| `settle/v2.5.0` | Settle's privacy layer: consent, telemetry policy, PII detection and the privacy audit |
 | `boundary/v1.0.0` | Boundary store release, with the bug |
 | `boundary/ota-1` | Expo over-the-air update with the fix |
 

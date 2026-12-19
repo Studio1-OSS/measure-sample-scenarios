@@ -1,31 +1,36 @@
-# Settle: monitoring a netbanking payment flow on iOS with Measure
+# Settle: monitoring a fintech app with Measure, without collecting personal data
 
-A SwiftUI app for paying a credit card bill, instrumented with [Measure](https://measure.sh). The customer leaves the app to approve the payment at their bank and comes back. It goes with the article draft in [ARTICLE.md](ARTICLE.md).
+A SwiftUI app for paying a credit card bill over netbanking, monitored with [Measure](https://measure.sh) in a way a DPDP review can sign off. It goes with the article draft in [ARTICLE.md](ARTICLE.md).
 
-In version 2.4.0, the app checks the payment once, right after the bank's redirect. The bank hasn't settled yet, so the app says "Payment failed", and **Try again** charges the customer a second time. Version 2.4.1 fixes it. Measure shows each step: the session, the `payment.confirm` spans, and an event that records what the customer was told next to what the gateway knew.
+Settle collects nothing personal: no names, phone numbers, amounts, card details or typed text. It asks the customer before Measure starts, stops the moment they say no, and has a privacy audit that fails the build if personal data would reach Measure. And the telemetry that's left was still enough to find a bug that charged customers twice.
 
 | Tag | What it is |
 | --- | --- |
-| `settle/v2.4.0` | Shipped release. Tells some customers a successful payment failed, and Try again charges them twice. |
+| `settle/v2.4.0` | Tells some customers a successful payment failed, and Try again charges them twice. |
 | `settle/v2.4.1` | The fix. |
+| `settle/v2.5.0` | The privacy layer: consent, the telemetry policy, PII detection, errors as categories and the privacy audit. |
 
 ## What's in the app
 
-- **Home:** the card and available limit, the statement with total and minimum due and a due-date countdown, reward points, recent spends. Banners show a payment in progress or an overpayment.
-- **Pay:** total due, minimum due or another amount (validated), a choice of four banks, progress through the bank, and a shareable receipt.
+- **Home:** the card and available limit, the statement with total and minimum due and a due-date countdown, reward points and recent spends. Banners show a payment in progress or an overpayment.
+- **Pay:** total due, minimum due or another amount, a choice of four banks, progress through the bank, and a shareable receipt.
 - **Activity:** bill payments with their status, and card spends.
-- **Profile:** customer and card details, **Report a problem**, and the app version.
+- **Profile:** customer and card details, **Privacy & diagnostics**, **Report a problem**, and the app version.
+- **A consent notice** at first launch: why Settle collects diagnostics, what it shares and what it never shares.
 
-What Measure records:
+## How it keeps personal data out of Measure
 
 | | |
 | --- | --- |
-| Traces | `checkout.pay`, with child spans `payment.create`, `payment.bank_handoff` and `payment.confirm`. `home.load`, with four parallel child spans. Every gateway request sends a `traceparent` header. |
-| Events | `payment_result_shown` (what the customer saw next to what the gateway said) and `excess_payment_seen`. |
-| Screens | `trackScreenView` for tabs, the pay sheet and the receipt. |
-| User | `setUserId` with an internal customer reference, not personal data. |
-| Bug reports | Shake the phone, **Profile → Report a problem**, or **Contact support** on the overpayment banner. |
-| Privacy | Card numbers, amounts and customer details use `msrMask()`. Static labels use `msrUnmask()`. |
+| Consent | Measure is initialized with `autoStart: false` and started only after the customer agrees. Turning it off calls `Measure.stop()` and `Measure.clearUserId()`. (`Settle/Diagnostics.swift`) |
+| Measure config | No request or response bodies, auth and session headers blocked, all text and media masked in screenshots, no system log collection, and log ignore patterns for personal data. (`Settle/SettleApp.swift`) |
+| Telemetry policy | Every span, event, screen and log message Settle may send, by name, and a rule for every attribute's value. Anything else is dropped and reported. (`SettleKit/.../Privacy/TelemetryPolicy.swift`) |
+| PII detection | PAN, card numbers (Luhn), Aadhaar (Verhoeff), Indian mobile numbers, email and UPI IDs. Every value is scanned before it's sent. (`PIIDetector.swift`) |
+| Errors | Sent as a category, status code and gateway error code. The gateway's messages, which name the customer, stay on the phone. |
+| Taps | `msrMask()` on tappable views that show amounts, because Measure keeps a tapped view's first line of text unless it's masked. |
+| CI | Every payment test ends with a privacy audit; one runs a whole payment against the gateway; a coverage test checks that every telemetry name in the code is in the policy. |
+
+What Measure still records, all on the allowlist: `checkout.pay` with `payment.create`, `payment.bank_handoff` and `payment.confirm`; `home.load` with four child spans; `payment_result_shown` (what the customer was told next to what the gateway knew) and `excess_payment_seen`; screen views; crashes, hangs, launches and HTTP timings.
 
 ## Run it
 
@@ -47,13 +52,15 @@ cd settle-payments-ios
    cp Config/Secrets.xcconfig.example Config/Secrets.xcconfig
    ```
 
+   `Config/Settle.xcconfig` also sets the data region and retention shown on the Privacy screen. Match them to your Measure server.
+
 3. Generate the project and run the `Settle` scheme on a simulator:
 
    ```bash
    xcodegen && open Settle.xcodeproj
    ```
 
-4. To see the bug, run `git checkout settle/v2.4.0`, pay the bill, approve at the bank, and tap **Try again** when the app says the payment failed.
+4. To see the double charge, run `git checkout settle/v2.4.0`, pay the bill, approve at the bank, and tap **Try again** when the app says the payment failed.
 
 `curl -X POST localhost:4242/reset` starts the demo again. `curl localhost:4242/ledger` lists duplicate charges.
 
@@ -61,7 +68,7 @@ On a physical device, set `SETTLE_GATEWAY_URL` in `Config/Settle.xcconfig` to yo
 
 ## Tests
 
-`SettleKit` has no UIKit or Measure dependency, so its tests run on macOS or Linux. With the gateway running, the integration tests run against it too:
+SettleKit holds the payment flow and the whole privacy layer, with no UIKit or Measure dependency, so its tests run on macOS or Linux. With the gateway running, the integration tests and the end-to-end privacy audit run against it too:
 
 ```bash
 SETTLE_GATEWAY_URL=http://localhost:4242 swift test --package-path SettleKit
@@ -69,9 +76,7 @@ SETTLE_GATEWAY_URL=http://localhost:4242 swift test --package-path SettleKit
 
 ## Layout
 
-- `Settle/PaymentCoordinator.swift`: the payment flow and its traces and events.
-- `Settle/AppModel.swift`: loads Home, traced as `home.load`.
-- `Settle/Telemetry.swift`: screen views, `traceparent` headers and bug reports.
-- `Settle/Views/`: Home, the pay sheet and receipt, Activity, Profile.
-- `SettleKit/`: models, amount rules, due dates, the HTTP client, and (in 2.4.1) `PaymentConfirmer` and `PendingPaymentStore`.
+- `Settle/`: the app. `Diagnostics.swift` starts and stops Measure, `MeasureTelemetry.swift` is the only code that sends app data to the SDK, and `Views/PrivacyView.swift` has the consent notice and the Privacy screen.
+- `SettleKit/Sources/SettleKit/PaymentFlow.swift`: the payment flow and its tracing.
+- `SettleKit/Sources/SettleKit/Privacy/`: the telemetry policy, `PrivateTelemetry`, `PIIDetector` and consent.
 - `server/gateway.mjs`: the mock account, gateway and bank pages.
