@@ -3,8 +3,10 @@ import Foundation
 /// The customer's choice about sharing diagnostics with Settle.
 ///
 /// India's Digital Personal Data Protection Act asks for consent that is
-/// free, specific and informed, given after a clear notice, and as easy to
-/// withdraw as to give. Session data tied to a customer ID is personal data,
+/// free, specific, informed, unconditional and unambiguous (section 6(1)),
+/// after a notice that says what is collected and why, how to withdraw and
+/// how to complain to the Board (section 5(1)), and as easy to withdraw as to
+/// give (section 6(4)). Session data tied to a customer ID is personal data,
 /// even without a name in it. So Settle asks before it starts Measure, and
 /// stops Measure the moment the customer says no.
 public enum DiagnosticsConsent: Codable, Equatable, Sendable {
@@ -48,6 +50,11 @@ public enum DiagnosticsNotice {
         "Anything you type",
         "Screenshots, except in a bug report you choose to send, with text hidden",
     ]
+    /// How to change your mind or complain. Section 5(1) of the DPDP Act asks
+    /// the notice to say both, including how to complain to the Board.
+    public static let rights = "You can turn this off any time in Profile → Privacy & diagnostics. "
+        + "Questions or complaints: privacy@settle.example. If we don't resolve them, "
+        + "you can complain to the Data Protection Board of India."
 }
 
 public protocol ConsentStorage: AnyObject {

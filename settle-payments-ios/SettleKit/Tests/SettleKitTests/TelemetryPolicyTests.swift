@@ -103,6 +103,12 @@ final class ConsentTests: XCTestCase {
         XCTAssertFalse(store.current.needsNotice)
     }
 
+    func testTheNoticeSaysHowToWithdrawAndComplain() {
+        // DPDP Act section 5(1)(ii) and (iii).
+        XCTAssertTrue(DiagnosticsNotice.rights.contains("turn this off"))
+        XCTAssertTrue(DiagnosticsNotice.rights.contains("Data Protection Board"))
+    }
+
     func testANewNoticeVersionAsksAgain() {
         let consent = DiagnosticsConsent.granted(at: Date(), noticeVersion: DiagnosticsNotice.version - 1)
         XCTAssertTrue(consent.needsNotice)

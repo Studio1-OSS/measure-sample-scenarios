@@ -19,7 +19,7 @@ struct DiagnosticsNoticeView: View {
                     Text(DiagnosticsNotice.purpose).foregroundStyle(.secondary).msrUnmask()
                     NoticeList(title: "What Settle shares", items: DiagnosticsNotice.collected, icon: "checkmark.circle", color: .settleMint)
                     NoticeList(title: "What it never shares", items: DiagnosticsNotice.neverCollected, icon: "xmark.circle", color: .red)
-                    Text("Stored on Settle's own monitoring server in \(diagnostics.dataRegion). You can change this any time in Profile → Privacy & diagnostics.")
+                    Text("Stored on Settle's own monitoring server in \(diagnostics.dataRegion). \(DiagnosticsNotice.rights)")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .msrUnmask()
@@ -75,6 +75,9 @@ struct PrivacyView: View {
             }
             Section("What it never shares") {
                 ForEach(DiagnosticsNotice.neverCollected, id: \.self) { Text($0).msrUnmask() }
+            }
+            Section("Your rights") {
+                Text(DiagnosticsNotice.rights).msrUnmask()
             }
             Section {
                 LabeledContent("Stored in", value: diagnostics.dataRegion)

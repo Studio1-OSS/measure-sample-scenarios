@@ -11,7 +11,7 @@ DRAFT. Before publishing:
 - TODO: add a published Measure fintech customer story, with its link, in the "Why fintech teams hold back" section.
 - Run the app on a simulator with your Measure keys and replace each "TODO: screenshot" with a real capture from the dashboard.
 - DEV needs uploaded images: replace the relative screenshot paths with the URLs DEV gives you.
-- This is not legal advice. Have someone who knows the DPDP Act read the DPDP paragraphs before publishing.
+- This is not legal advice. The DPDP quotes and section numbers were checked against the Act's official text on India Code, but have someone who knows the Act read those paragraphs before publishing.
 -->
 
 Ask a fintech team in India why they don't record sessions from their app, and you'll hear some version of: *"Legal won't let us."*
@@ -106,7 +106,7 @@ Measure is open source and you can [host it yourself](https://measure.sh/docs/ho
 
 ### 1. Ask first, and mean it
 
-Session data tied to a customer reference is personal data under the DPDP Act, even with no name in it. So Settle shows a short notice at first launch: why it collects diagnostics, what it shares, and what it never shares. Measure doesn't start until the customer answers.
+Session data tied to a customer reference is personal data under the DPDP Act, even with no name in it: the Act covers "any data about an individual who is identifiable by or in relation to such data" (section 2(t)). So Settle shows a short notice at first launch, as section 5(1) asks: what it collects and why, how to turn it off, and how to complain, including to the Data Protection Board. Measure doesn't start until the customer answers, and consent has to be "free, specific, informed, unconditional and unambiguous" (section 6(1)), so the notice has a plain **Not now** next to **Share diagnostics**.
 
 ```swift
 func allow() {
@@ -124,7 +124,7 @@ func decline() {
 }
 ```
 
-The same switch is in **Profile → Privacy & diagnostics**, because withdrawing consent should be as easy as giving it. When the notice changes, its version number goes up and customers who agreed to the old one are asked again.
+The same switch is in **Profile → Privacy & diagnostics**, because the Act says withdrawing consent should be as easy as giving it (section 6(4)). When the notice changes, its version number goes up and customers who agreed to the old one are asked again.
 
 <!-- TODO: screenshot of the consent notice -->
 
@@ -230,7 +230,7 @@ Not one of the signals that found this bug needed a name, a number or an amount.
 
 ## What this can't do for you
 
-- **It isn't legal advice.** The DPDP Act also covers notices in Indian languages, consent managers, children's data and breach reporting. Talk to someone who knows it.
+- **It isn't legal advice.** The DPDP Act also covers notices in English or any Eighth Schedule language (section 5(3)), Consent Managers (section 6(7)), children's data (section 9) and breach reporting (section 8(6)), and the DPDP Rules add detail. Talk to someone who knows them.
 - **Bug reports contain what customers type.** Measure attaches a masked screenshot and the session timeline, but the description is free text. Settle asks customers not to include card or account details, and only offers bug reports when diagnostics are on.
 - **A detector can't find everything.** Names and addresses don't have checksums. The allowlist is the real guard; the detector is the backstop.
 - **The customer reference is still personal data.** It's pseudonymous, not anonymous, which is why it's behind consent and cleared on withdrawal.
