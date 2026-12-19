@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Replays the Rush Rider proof-of-delivery bug on the emulator, so Measure
+# gets real sessions. Usage: rider-demo.sh <version name> <path to apk>
+#
+# The rider server runs with NETWORK=basement, so every proof upload is on a
+# weak signal (320 kbps, dropped 15-35 s in).
+set -u
+VERSION=$1
+APK=$2
+PKG=dev.rushdemo.rider
+. "$(dirname "$0")/ui.sh"
+
+adb logcat -c
+adb logcat > "$SHOTS/logcat.txt" 2>&1 &
+adb install -r -g "$APK"
+adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION || true
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
+adb emu geo fix 77.6412 12.9719
+adb shell am start -n $PKG/.MainActivity
+sleep 8
+shot "$VERSION-01-launch"
+
+# Go online and take an order.
+tap "Go online" 60
+tap "Accept order" 60
+shot "$VERSION-02-accepted"
+adb emu geo fix 77.6420 12.9725
+tap "Arrived at restaurant"
+tap "Picked up the order"
+adb emu geo fix 77.6455 12.9762
+tap "Arrived at customer"
+shot "$VERSION-03-at-customer"
+
+# Proof of delivery with a 12 MP photo.
+tap "Take proof photo"
+tap "Use 12 MP test photo (emulator)"
+sleep 5
+shot "$VERSION-04-photo"
+
+if [ "$VERSION" = "1.0.0" ]; then
+  # The upload fails; the rider tries again, twice, and can't deliver.
+  for attempt in 2 3; do
+    wait_for "Try again" 90 && shot "$VERSION-05-failed-$attempt"
+    tap "Try again" 10
+    sleep 3
+  done
+  wait_for "Try again" 90
+  shot "$VERSION-06-still-stuck"
+else
+  # Deliver at once; the photo uploads in the background.
+  sleep 3
+  shot "$VERSION-05-uploading"
+  tap "Mark delivered" 30
+  sleep 20
+  shot "$VERSION-06-delivered"
+fi
+
+# A mid-shift kill: go to the home screen and kill the process, as Android
+# does under memory pressure. The location service comes back on its own
+# (START_STICKY); a gap of over 2 minutes is reported as location_gap.
+adb shell input keyevent KEYCODE_HOME
+sleep 5
+adb root >/dev/null 2>&1; sleep 3
+PID=$(adb shell pidof $PKG | tr -d '\r')
+log "killing $PKG (pid $PID)"
+[ -n "$PID" ] && adb shell kill -9 "$PID"
+for i in 1 2 3 4 5; do adb emu geo fix 77.6455 12.9762; sleep 30; done
+
+# Reopen: the app reports how the last process ended (app_killed).
+adb shell am start -n $PKG/.MainActivity
+sleep 10
+shot "$VERSION-07-reopened"
+
+# Background the app and give Measure time to send what it has.
+adb shell input keyevent KEYCODE_HOME
+log "waiting for Measure to upload"
+sleep 90
+adb shell am start -n $PKG/.MainActivity
+sleep 5
+adb shell input keyevent KEYCODE_HOME
+sleep 30
+log "done"

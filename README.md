@@ -42,3 +42,11 @@ git checkout main                 # back to the latest
 ## Measure credentials
 
 The apps read the Measure API key and URL from files that are not committed: `~/.gradle/gradle.properties` and `ios/Flutter/Measure.xcconfig` for Rush, `Config/Secrets.xcconfig` for Settle, `.env.local` for Boundary, `local.properties` for Rush Rider. Each project's README shows where to put them.
+
+## Run the Android samples on GitHub Actions
+
+No Android device or emulator? The **Android demos** workflow builds Rush Rider and Boundary, runs each on an emulator, and replays the bug in the old version and the new one, so your Measure dashboard gets real sessions to compare.
+
+1. Create an **Android** app in Measure, and add its key and URL as repository secrets: `MEASURE_ANDROID_API_KEY` and `MEASURE_ANDROID_API_URL` (Settings → Secrets and variables → Actions).
+2. Actions → **Android demos** → Run workflow.
+3. When it finishes (about 30–45 minutes per app), each run's artifact has screenshots, the device log and the demo server's log, and the sessions are in Measure.
