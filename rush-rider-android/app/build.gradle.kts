@@ -25,8 +25,8 @@ android {
         applicationId = "dev.rushdemo.rider"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
         manifestPlaceholders["measureApiKey"] = setting("MEASURE_API_KEY")
         manifestPlaceholders["measureApiUrl"] = setting("MEASURE_API_URL")
         // The Android emulator reaches your computer on 10.0.2.2.

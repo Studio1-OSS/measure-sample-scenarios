@@ -34,7 +34,12 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import dev.rushdemo.rider.proof.ProofUploadWorker
 import dev.rushdemo.rider.ui.EarningsScreen
+import dev.rushdemo.rider.ui.UploadStatus
+import kotlinx.coroutines.flow.map
 import dev.rushdemo.rider.ui.ProfileScreen
 import dev.rushdemo.rider.ui.ProofScreen
 import dev.rushdemo.rider.ui.RiderTheme
@@ -128,8 +133,14 @@ fun RiderNav(vm: RiderViewModel) {
             }
             composable("proof") {
                 LaunchedEffect(state.order) { if (state.order == null) nav.popBackStack("shift", false) }
+                val orderId = state.order?.id
+                val upload by remember(orderId) {
+                    WorkManager.getInstance(activity).getWorkInfosForUniqueWorkFlow(ProofUploadWorker.workName(orderId ?: "none"))
+                        .map { infos -> infos.lastOrNull()?.toUploadStatus() }
+                }.collectAsStateWithLifecycle(initialValue = null)
                 ProofScreen(
                     state = state,
+                    upload = upload,
                     showSamplePhoto = BuildConfig.DEBUG,
                     onTakePhoto = {
                         val order = state.order ?: return@ProofScreen
@@ -137,8 +148,7 @@ fun RiderNav(vm: RiderViewModel) {
                         camera.launch(FileProvider.getUriForFile(activity, "${activity.packageName}.files", file))
                     },
                     onSamplePhoto = vm::useSamplePhoto,
-                    onRetry = vm::uploadProof,
-                    onDelivered = vm::markDelivered,
+                    onDelivered = { uploaded -> vm.markDelivered(uploaded) },
                 )
             }
             composable("earnings") {
@@ -160,3 +170,15 @@ fun RiderNav(vm: RiderViewModel) {
         }
     }
 }
+
+private fun WorkInfo.toUploadStatus() = UploadStatus(
+    state = when (state) {
+        WorkInfo.State.SUCCEEDED -> "succeeded"
+        WorkInfo.State.RUNNING -> "running"
+        WorkInfo.State.FAILED, WorkInfo.State.CANCELLED -> "failed"
+        else -> "waiting"
+    },
+    sent = progress.getLong(ProofUploadWorker.SENT, 0),
+    total = progress.getLong(ProofUploadWorker.TOTAL, 0),
+    attempt = runAttemptCount,
+)

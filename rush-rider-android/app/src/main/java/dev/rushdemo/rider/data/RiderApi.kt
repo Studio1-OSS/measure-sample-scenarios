@@ -116,10 +116,17 @@ class RiderApi(
 
     companion object {
         /**
-         * 1.0.0: a whole call, upload included, must finish in 30 seconds.
+         * No limit on a whole call: a photo upload on a weak signal can take
+         * a minute and still be fine. A connection that stops moving for 30
+         * seconds is what counts as failed.
+         *
+         * 1.0.0 had `callTimeout(30, SECONDS)`, which failed every upload
+         * that took longer than 30 seconds, however well it was going.
          */
         fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
-            .callTimeout(30, TimeUnit.SECONDS)
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
             .build()
     }
 }

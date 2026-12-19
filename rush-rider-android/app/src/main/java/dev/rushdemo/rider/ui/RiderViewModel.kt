@@ -13,6 +13,8 @@ import dev.rushdemo.rider.data.RiderApi
 import dev.rushdemo.rider.data.Step
 import dev.rushdemo.rider.location.LocationService
 import dev.rushdemo.rider.location.Shift
+import dev.rushdemo.rider.proof.ProofPhotos
+import dev.rushdemo.rider.proof.ProofUploadWorker
 import dev.rushdemo.rider.proof.SamplePhoto
 import dev.rushdemo.rider.telemetry.Telemetry
 import dev.rushdemo.rider.telemetry.Telemetry.failed
@@ -33,11 +35,7 @@ import sh.measure.android.tracing.Span
 data class ProofUi(
     val photo: File? = null,
     val preview: Bitmap? = null,
-    val uploading: Boolean = false,
-    val sent: Long = 0,
-    val total: Long = 0,
-    val uploaded: Boolean = false,
-    val attempts: Int = 0,
+    val preparing: Boolean = false,
     val error: String? = null,
 )
 
@@ -57,8 +55,12 @@ data class RiderUi(
  * pickup and drop, and the proof-of-delivery photo.
  *
  * Traced in Measure as `delivery.handover`, from arriving at the customer to
- * the order being delivered, with child spans `proof.prepare` and one
- * `proof.upload` per attempt.
+ * the order being delivered, with a `proof.prepare` child span. The photo
+ * uploads in the background (`ProofUploadWorker`), one `proof.upload` span per
+ * attempt.
+ *
+ * 1.1.0: the photo is shrunk off the main thread before anything else
+ * happens, and the rider no longer waits for the upload to deliver.
  */
 class RiderViewModel(app: Application) : AndroidViewModel(app) {
     private val api: RiderApi = (app as RiderApp).api
@@ -142,56 +144,49 @@ class RiderViewModel(app: Application) : AndroidViewModel(app) {
         onPhotoTaken(file)
     }
 
-    /** The camera app saved the photo. Show it and send it. */
-    fun onPhotoTaken(photo: File) {
-        val prepare = Telemetry.span("proof.prepare", handover)
-        // Decode the photo for the preview.
-        val preview = BitmapFactory.decodeFile(photo.path)
-        prepare.ok(mapOf("width" to preview.width, "height" to preview.height, "photo_kb" to photo.length() / 1024))
-        _state.update { it.copy(proof = ProofUi(photo = photo, preview = preview)) }
-        uploadProof()
-    }
-
-    fun uploadProof() = viewModelScope.launch {
+    /**
+     * The camera app saved the photo. Shrink it off the main thread, show the
+     * small version, and hand it to the background uploader.
+     */
+    fun onPhotoTaken(photo: File) = viewModelScope.launch {
         val order = _state.value.order ?: return@launch
-        val photo = _state.value.proof.photo ?: return@launch
-        val attempt = _state.value.proof.attempts + 1
-        _state.update { it.copy(proof = it.proof.copy(uploading = true, error = null, sent = 0, total = photo.length(), attempts = attempt)) }
-        val started = System.currentTimeMillis()
-        val span = Telemetry.span("proof.upload", handover, mapOf("photo_kb" to photo.length() / 1024, "attempt" to attempt))
-        var sentBytes = 0L
+        _state.update { it.copy(proof = ProofUi(preparing = true)) }
+        val prepare = Telemetry.span("proof.prepare", handover)
         try {
-            api.uploadProof(order.id, photo, Telemetry.traceHeaders(span)) { sent, total ->
-                sentBytes = sent
-                _state.update { it.copy(proof = it.proof.copy(sent = sent, total = total)) }
+            val (prepared, preview) = withContext(Dispatchers.Default) {
+                val dest = File(getApplication<Application>().filesDir, "proof-${order.id}.jpg")
+                val prepared = ProofPhotos.prepare(photo, dest)
+                photo.delete()
+                prepared to BitmapFactory.decodeFile(prepared.file.path)
             }
-            span.ok()
-            _state.update { it.copy(proof = it.proof.copy(uploading = false, uploaded = true)) }
-        } catch (e: Exception) {
-            val category = errorCategory(e)
-            span.failed(mapOf("error_category" to category, "sent_kb" to sentBytes / 1024))
-            Telemetry.event("proof_upload_failed", mapOf(
-                "order_id" to order.id,
-                "error_category" to category,
-                "attempt" to attempt,
-                "photo_kb" to photo.length() / 1024,
-                "sent_kb" to sentBytes / 1024,
-                "seconds" to (System.currentTimeMillis() - started) / 1000,
+            prepare.ok(mapOf(
+                "width" to prepared.width, "height" to prepared.height,
+                "original_kb" to prepared.originalKb, "photo_kb" to prepared.kb,
             ))
-            _state.update { it.copy(proof = it.proof.copy(uploading = false, error = "Photo didn't upload. Check your signal and try again.")) }
+            ProofUploadWorker.enqueue(getApplication(), order.id, prepared.file)
+            _state.update { it.copy(proof = ProofUi(photo = prepared.file, preview = preview)) }
+        } catch (e: Exception) {
+            prepare.failed(mapOf("error_category" to errorCategory(e)))
+            Telemetry.error(e, mapOf("step" to "proof_prepare"))
+            _state.update { it.copy(proof = ProofUi(error = "Couldn't use that photo. Take it again.")) }
         }
     }
 
-    /** Proof is required: the order can't be delivered until the photo is uploaded. */
-    fun markDelivered() = viewModelScope.launch {
+    /**
+     * Delivered as soon as there's a photo. If it hasn't uploaded yet, the
+     * order is delivered with its proof pending, and the upload carries on in
+     * the background.
+     */
+    fun markDelivered(uploaded: Boolean) = viewModelScope.launch {
         val s = _state.value
         val order = s.order ?: return@launch
-        if (!s.proof.uploaded) return@launch
-        runCatching { api.updateStatus(order.id, Step.Delivered) }.onSuccess {
-            handover?.ok(mapOf("proof" to "uploaded", "upload_attempts" to s.proof.attempts))
+        if (s.proof.photo == null) return@launch
+        val proof = if (uploaded) "uploaded" else "pending"
+        runCatching { api.updateStatus(order.id, Step.Delivered, proofPending = !uploaded) }.onSuccess {
+            handover?.ok(mapOf("proof" to proof))
             Telemetry.event("delivery_completed", mapOf(
                 "order_id" to order.id,
-                "proof" to "uploaded",
+                "proof" to proof,
                 "handover_seconds" to (System.currentTimeMillis() - handoverStartedAt) / 1000,
             ))
             handover = null
