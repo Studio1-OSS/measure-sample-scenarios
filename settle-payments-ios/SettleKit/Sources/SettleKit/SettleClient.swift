@@ -23,7 +23,18 @@ public struct GatewayError: Error, Equatable, CustomStringConvertible {
     public let path: String
     /// The gateway's error code, such as `amount_too_small`, when it sent one.
     public let code: String?
+    /// The gateway's message for people. It can name the customer, so the app
+    /// may show it but never sends it to telemetry.
+    public let message: String?
 
+    public init(statusCode: Int, path: String, code: String?, message: String? = nil) {
+        self.statusCode = statusCode
+        self.path = path
+        self.code = code
+        self.message = message
+    }
+
+    /// Deliberately leaves out `message`.
     public var description: String { "HTTP \(statusCode) from \(path)" + (code.map { " (\($0))" } ?? "") }
 }
 
@@ -32,10 +43,14 @@ public struct GatewayError: Error, Equatable, CustomStringConvertible {
 public struct SettleClient: PaymentGateway, AccountService {
     private let baseURL: URL
     private let session: URLSession
+    private let sessionToken: String?
 
-    public init(baseURL: URL, session: URLSession = .shared) {
+    /// `sessionToken` goes in an `X-Settle-Session` header, which the app
+    /// adds to Measure's blocked headers.
+    public init(baseURL: URL, session: URLSession = .shared, sessionToken: String? = nil) {
         self.baseURL = baseURL
         self.session = session
+        self.sessionToken = sessionToken
     }
 
     public func createPayment(_ request: PaymentRequest, idempotencyKey: String, headers: [String: String]) async throws -> Payment {
@@ -43,6 +58,7 @@ public struct SettleClient: PaymentGateway, AccountService {
         urlRequest.httpMethod = "POST"
         urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
         urlRequest.setValue(idempotencyKey, forHTTPHeaderField: "Idempotency-Key")
+        if let sessionToken { urlRequest.setValue(sessionToken, forHTTPHeaderField: "X-Settle-Session") }
         headers.forEach { urlRequest.setValue($1, forHTTPHeaderField: $0) }
         urlRequest.httpBody = try JSONSerialization.data(withJSONObject: [
             "billId": request.billId,
@@ -74,6 +90,7 @@ public struct SettleClient: PaymentGateway, AccountService {
 
     private func get<T: Decodable>(_ path: String, timeout: TimeInterval = 15, headers: [String: String]) async throws -> T {
         var request = URLRequest(url: baseURL.appendingPathComponent(path), timeoutInterval: timeout)
+        if let sessionToken { request.setValue(sessionToken, forHTTPHeaderField: "X-Settle-Session") }
         headers.forEach { request.setValue($1, forHTTPHeaderField: $0) }
         return try await send(request)
     }
@@ -82,8 +99,8 @@ public struct SettleClient: PaymentGateway, AccountService {
         let (data, response) = try await session.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
-            let code = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
-            throw GatewayError(statusCode: status, path: request.url?.path ?? "", code: code)
+            let body = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+            throw GatewayError(statusCode: status, path: request.url?.path ?? "", code: body?["error"] as? String, message: body?["message"] as? String)
         }
         return try JSONDecoder().decode(T.self, from: data)
     }

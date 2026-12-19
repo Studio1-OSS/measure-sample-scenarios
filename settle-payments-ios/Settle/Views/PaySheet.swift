@@ -116,6 +116,7 @@ struct PayForm: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
+                        .msrMask()
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(!canPay)

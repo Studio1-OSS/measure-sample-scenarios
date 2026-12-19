@@ -4,8 +4,10 @@ import SwiftUI
 struct RootView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var payments: PaymentCoordinator
+    @ObservedObject var diagnostics: Diagnostics
     @State private var tab: Tab = .home
     @State private var showingPay = false
+    @State private var showingNotice = false
 
     enum Tab: String {
         case home = "Home"
@@ -23,7 +25,7 @@ struct RootView: View {
             ActivityView(model: model)
                 .tabItem { Label("Activity", systemImage: "list.bullet.rectangle") }
                 .tag(Tab.activity)
-            ProfileView(model: model)
+            ProfileView(model: model, diagnostics: diagnostics)
                 .tabItem { Label("Profile", systemImage: "person.crop.circle") }
                 .tag(Tab.profile)
         }
@@ -31,8 +33,14 @@ struct RootView: View {
         .sheet(isPresented: $showingPay, onDismiss: { payments.reset() }) {
             PaySheet(model: model, payments: payments)
         }
+        .fullScreenCover(isPresented: $showingNotice) {
+            DiagnosticsNoticeView(diagnostics: diagnostics) { showingNotice = false }
+        }
         .task { await model.refresh() }
-        .onAppear { Telemetry.screen(tab.rawValue) }
+        .onAppear {
+            showingNotice = diagnostics.needsNotice
+            Telemetry.screen(tab.rawValue)
+        }
         .onChange(of: tab) { Telemetry.screen($0.rawValue) }
         .onChange(of: payments.state) { state in
             switch state {

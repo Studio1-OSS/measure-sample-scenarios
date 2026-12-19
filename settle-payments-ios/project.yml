@@ -27,7 +27,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.settledemo.Settle
-        MARKETING_VERSION: "2.4.1"
+        MARKETING_VERSION: "2.5.0"
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "5.10"
     info:
@@ -43,5 +43,7 @@ targets:
         MeasureApiKey: $(MEASURE_API_KEY)
         MeasureApiUrl: $(MEASURE_API_URL)
         SettleGatewayUrl: $(SETTLE_GATEWAY_URL)
+        MeasureDataRegion: $(MEASURE_DATA_REGION)
+        MeasureRetention: $(MEASURE_RETENTION)
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true

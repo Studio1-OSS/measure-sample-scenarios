@@ -179,8 +179,11 @@ struct InFlightBanner: View {
             HStack(spacing: 12) {
                 Image(systemName: "hourglass").font(.title3)
                 VStack(alignment: .leading, spacing: 2) {
+                    // msrMask on tappable views: Measure records a tapped view's
+                    // first line of text unless the view is masked explicitly.
                     Text("Payment of \(formatRupees(paise: request.amount)) in progress")
                         .font(.subheadline.weight(.semibold))
+                        .msrMask()
                     Text("Waiting on \(bank?.name ?? "your bank"). Tap to see where it is.")
                         .font(.caption)
                 }
@@ -204,10 +207,11 @@ struct ExcessPaymentBanner: View {
         VStack(alignment: .leading, spacing: 8) {
             Label("You paid \(formatRupees(paise: excess)) more than your bill", systemImage: "exclamationmark.triangle.fill")
                 .font(.subheadline.weight(.semibold))
+                .msrMask()
             Text("The extra amount stays on your card as credit and is used for your next spends. Contact us if you want it refunded.")
                 .font(.caption)
             Button("Contact support") {
-                Telemetry.reportProblem(from: "excess_payment_banner", extra: ["bill_id": billId])
+                Telemetry.reportProblem(from: "excess_payment_banner", billId: billId)
             }
             .font(.caption.weight(.semibold))
         }

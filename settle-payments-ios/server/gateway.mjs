@@ -151,10 +151,15 @@ const routes = [
     const key = req.headers['idempotency-key'];
     if (key && idempotency.has(key)) return json(res, 200, payments.get(idempotency.get(key)));
     const body = JSON.parse((await readBody(req)) || '{}');
+    // Like many real gateways, the human-readable message names the customer.
+    // The app may show it; it must never send it to telemetry.
+    const who = `${customer.name} (${customer.email}, ${customer.phone})`;
     if (!Number.isInteger(body.amount) || body.amount < MIN_PAYMENT) {
-      return json(res, 422, { error: 'amount_too_small' });
+      return json(res, 422, { error: 'amount_too_small', message: `Payment for ${who} rejected: the minimum is ${rupees(MIN_PAYMENT)}.` });
     }
-    if (!banks.some((b) => b.id === body.bankId)) return json(res, 422, { error: 'unknown_bank' });
+    if (!banks.some((b) => b.id === body.bankId)) {
+      return json(res, 422, { error: 'unknown_bank', message: `Payment for ${who} rejected: unknown bank ${body.bankId}.` });
+    }
     const id = `pay_${randomUUID().slice(0, 8)}`;
     const p = {
       id,

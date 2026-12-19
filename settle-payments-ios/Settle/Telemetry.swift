@@ -1,9 +1,13 @@
 import Foundation
 import Measure
+import SettleKit
 
-/// Small helpers around the Measure SDK, so every screen and report carries
-/// the same attributes.
+/// Shortcuts for views: screen views and bug reports, through the policy.
+@MainActor
 enum Telemetry {
+    /// Set once at launch by `SettleApp`.
+    static var diagnostics: Diagnostics?
+
     static var appVersion: String {
         let info = Bundle.main.infoDictionary ?? [:]
         let version = info["CFBundleShortVersionString"] as? String ?? "?"
@@ -14,20 +18,21 @@ enum Telemetry {
     /// Records a screen view in the session timeline. Tabs and sheets don't
     /// go through a UIKit navigation controller, so we report them ourselves.
     static func screen(_ name: String) {
-        Measure.trackScreenView(name, attributes: ["app_version": .string(appVersion)])
+        diagnostics?.telemetry.trackScreenView(name)
     }
 
-    /// The W3C traceparent header for a span, sent with every gateway request
-    /// so a backend log line can be matched to the trace in Measure.
-    static func traceHeaders(_ span: any Span) -> [String: String] {
-        [Measure.getTraceParentHeaderKey(): Measure.getTraceParentHeaderValue(span: span)]
-    }
-
-    /// Opens Measure's bug report screen. The report carries the session
-    /// timeline and a screenshot, with SwiftUI text masked by default.
-    static func reportProblem(from source: String, extra: [String: String] = [:]) {
-        var attributes: [String: AttributeValue] = ["source": .string(source)]
-        for (key, value) in extra { attributes[key] = .string(value) }
-        Measure.launchBugReport(takeScreenshot: true, attributes: attributes)
+    /// Opens Measure's bug report screen, if the customer allows diagnostics.
+    /// The report carries the session timeline and a screenshot with all text
+    /// masked. What the customer types in it is up to them, so the screen
+    /// asks them to leave out card and account details.
+    static func reportProblem(from source: String, billId: String? = nil) {
+        guard let diagnostics, diagnostics.isOn else { return }
+        var attributes: TelemetryAttributes = ["source": .string(source)]
+        if let billId { attributes["bill_id"] = .string(billId) }
+        let allowed = diagnostics.telemetry.filter(attributes).mapValues { value -> AttributeValue in
+            if case .string(let s) = value { return .string(s) }
+            return .string(value.description)
+        }
+        Measure.launchBugReport(takeScreenshot: true, attributes: allowed)
     }
 }

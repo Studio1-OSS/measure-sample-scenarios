@@ -5,3 +5,8 @@ SETTLE_GATEWAY_URL = http:/$()/localhost:4242
 // Measure credentials live in Secrets.xcconfig, which git ignores.
 // Copy Secrets.xcconfig.example to get started.
 #include? "Secrets.xcconfig"
+
+// Shown to customers on the Privacy screen: where your Measure server keeps data.
+MEASURE_DATA_REGION = Mumbai, India
+// Match the retention set for the app on your Measure server.
+MEASURE_RETENTION = 30 days

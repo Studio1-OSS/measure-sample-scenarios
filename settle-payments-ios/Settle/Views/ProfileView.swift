@@ -4,6 +4,7 @@ import SwiftUI
 
 struct ProfileView: View {
     @ObservedObject var model: AppModel
+    @ObservedObject var diagnostics: Diagnostics
 
     var body: some View {
         NavigationStack {
@@ -41,15 +42,27 @@ struct ProfileView: View {
                 }
 
                 Section {
+                    NavigationLink {
+                        PrivacyView(diagnostics: diagnostics)
+                    } label: {
+                        LabeledContent {
+                            Text(diagnostics.isOn ? "On" : "Off")
+                        } label: {
+                            Label("Privacy & diagnostics", systemImage: "hand.raised")
+                        }
+                    }
                     Button {
                         Telemetry.reportProblem(from: "profile")
                     } label: {
                         Label("Report a problem", systemImage: "exclamationmark.bubble")
                     }
+                    .disabled(!diagnostics.isOn)
                 } header: {
                     Text("Help")
                 } footer: {
-                    Text("You can also shake your phone on any screen. Reports include a screenshot with your card details hidden.")
+                    Text(diagnostics.isOn
+                         ? "You can also shake your phone on any screen. Reports include a screenshot with all text hidden. Please don't type card or account details in the report."
+                         : "Bug reports need diagnostics on. You can also write to support@settle.example.")
                 }
 
                 Section("About") {

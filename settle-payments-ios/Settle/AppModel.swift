@@ -1,6 +1,5 @@
 import Combine
 import Foundation
-import Measure
 import SettleKit
 
 /// Loads the customer's account for Home, Activity and Profile.
@@ -17,12 +16,14 @@ final class AppModel: ObservableObject {
     @Published private(set) var isLoading = false
 
     let service: AccountService
+    private let telemetry: TelemetrySink
     private var reportedExcess = false
     let gatewayURL: URL
 
-    init(service: AccountService, gatewayURL: URL) {
+    init(service: AccountService, gatewayURL: URL, telemetry: TelemetrySink) {
         self.service = service
         self.gatewayURL = gatewayURL
+        self.telemetry = telemetry
     }
 
     func bank(id: String?) -> Bank? {
@@ -34,12 +35,12 @@ final class AppModel: ObservableObject {
         isLoading = true
         defer { isLoading = false }
 
-        let span = Measure.startSpan(name: "home.load")
-        span.setAttribute("first_load", value: account == nil)
+        let span = telemetry.startSpan("home.load")
+        span.setAttribute("first_load", .bool(account == nil))
         let service = service
-        func child(_ name: String) -> (any Span, [String: String]) {
-            let child = Measure.startSpan(name: name).setParent(span)
-            return (child, Telemetry.traceHeaders(child))
+        func child(_ name: String) -> (TelemetrySpan, [String: String]) {
+            let child = telemetry.startSpan(name, parent: span)
+            return (child, child.traceHeaders)
         }
         let (accountSpan, accountHeaders) = child("account.fetch")
         let (spendsSpan, spendsHeaders) = child("transactions.fetch")
@@ -58,37 +59,34 @@ final class AppModel: ObservableObject {
             self.payments = loaded.2
             self.banks = loaded.3
             loadError = nil
-            span.setStatus(.ok)
+            span.end(ok: true)
             noteExcessPayment(loaded.0.statement)
         } catch {
-            Measure.trackError(error, attributes: ["step": .string("home_load")])
+            telemetry.trackError(ErrorCategory.of(error), ["step": .string("home_load")].merging(ErrorCategory.details(of: error)) { a, _ in a })
             loadError = "We couldn't load your account. Pull down to try again."
-            span.setStatus(.error)
+            span.end(ok: false)
         }
-        span.end()
     }
 
     /// Paying more than the bill is almost always a double payment. Customers
     /// rarely report it until the refund is late, so we record it the first
-    /// time a session shows it.
+    /// time a session shows it. Without the amount: the event only needs to
+    /// exist to be counted.
     private func noteExcessPayment(_ statement: Statement) {
         guard statement.excess > 0, !reportedExcess else { return }
         reportedExcess = true
-        Measure.trackEvent(name: "excess_payment_seen", attributes: [
-            "bill_id": .string(statement.id),
-            "excess_paise": .int(statement.excess),
-        ])
+        telemetry.trackEvent("excess_payment_seen", ["bill_id": .string(statement.id)])
     }
 
     nonisolated private static func traced<T: Sendable>(
-        _ span: any Span, _ work: @Sendable () async throws -> T
+        _ span: TelemetrySpan, _ work: @Sendable () async throws -> T
     ) async throws -> T {
         do {
             let value = try await work()
-            span.setStatus(.ok).end()
+            span.end(ok: true)
             return value
         } catch {
-            span.setStatus(.error).end()
+            span.end(ok: false)
             throw error
         }
     }
