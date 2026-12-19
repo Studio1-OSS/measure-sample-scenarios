@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { Ball } from '../api/types';
 import { colors } from './theme';
@@ -9,8 +10,8 @@ function chip(ball: Ball) {
   return { label: String(ball.runs), bg: colors.cardHigh };
 }
 
-/** One ball of commentary. */
-export function BallRow({ ball }: { ball: Ball }) {
+/** One ball of commentary. A ball never changes once bowled, so it renders once. */
+export const BallRow = memo(function BallRow({ ball }: { ball: Ball }) {
   const c = chip(ball);
   return (
     <View style={styles.row}>
@@ -27,7 +28,7 @@ export function BallRow({ ball }: { ball: Ball }) {
       </View>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },

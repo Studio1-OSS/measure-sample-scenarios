@@ -1,7 +1,7 @@
 import { useEventListener } from 'expo';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { API_BASE, CLIENT_ID } from '../../api/config';
 import { Commentary } from '../../components/Commentary';
@@ -10,7 +10,8 @@ import { ScorecardView } from '../../components/ScorecardView';
 import { colors } from '../../components/theme';
 import { WinChart } from '../../components/WinChart';
 import { projectFinalScore } from '../../live/projection';
-import { useLiveMatch } from '../../live/useLiveMatch';
+import { scorecardFrom } from '../../live/derive';
+import { useLiveScore } from '../../live/useLiveScore';
 import { reportProblem } from '../../telemetry/measure';
 import { updateMatchContext, WatchSession } from '../../telemetry/watchSession';
 
@@ -31,21 +32,33 @@ export default function WatchScreen() {
   });
   useEventListener(player, 'statusChange', ({ status, error }) => session.playback.statusChanged(status, error));
 
-  const { match, error } = useLiveMatch(id, session.span);
+  const { info, score, balls, error } = useLiveScore(id, session.span);
   const [tab, setTab] = useState<Tab>('commentary');
 
   useEffect(() => {
-    if (match) updateMatchContext({ match_phase: match.score.phase, over: parseInt(match.score.overs, 10) });
-  }, [match]);
+    if (score) updateMatchContext({ match_phase: score.phase, over: parseInt(score.overs, 10) });
+  }, [score]);
 
-  const balls = match ? [...match.commentary].reverse() : [];
-  const projection = match && !match.score.result ? projectFinalScore(balls) : null;
+  // Each of these is recomputed only when a new ball arrives, not on every
+  // render, and the scorecards only while their tab is open.
+  const finished = score?.result != null;
+  const projection = useMemo(() => (balls.length && !finished ? projectFinalScore(balls) : null), [balls, finished]);
+  const newestFirst = useMemo(() => [...balls].reverse(), [balls]);
+  const [batFirst, chase] = info?.teams ?? [];
+  const scorecards = useMemo(
+    () => (tab === 'scorecard' && batFirst && chase ? [scorecardFrom(balls, 1, batFirst.code, chase.code), scorecardFrom(balls, 2, chase.code, batFirst.code)] : []),
+    [tab, balls, batFirst, chase],
+  );
+  const winHistory = useMemo(
+    () => (tab === 'win' ? balls.filter((b) => b.innings === 2).map((b) => ({ seq: b.seq, value: b.winProbability })) : []),
+    [tab, balls],
+  );
 
   return (
     <View style={styles.screen}>
       <Stack.Screen
         options={{
-          title: match?.title ?? 'Live',
+          title: info?.title ?? 'Live',
           headerRight: () => (
             <Pressable onPress={() => reportProblem('watch', { match_id: id })} hitSlop={12} style={styles.helpButton}>
               <Text style={styles.help}>Help</Text>
@@ -61,7 +74,7 @@ export default function WatchScreen() {
           nativeControls={false}
           onFirstFrameRender={() => session.playback.firstFrame()}
         />
-        {match && <ScoreBug score={match.score} projection={projection} />}
+        {score && <ScoreBug score={score} projection={projection} />}
       </View>
 
       <View style={styles.tabs}>
@@ -75,14 +88,14 @@ export default function WatchScreen() {
       </View>
 
       {error && <Text style={styles.error}>{error}</Text>}
-      {!match ? (
+      {!score ? (
         <ActivityIndicator style={styles.loading} color={colors.text} />
       ) : tab === 'commentary' ? (
-        <Commentary balls={match.commentary} />
+        <Commentary balls={newestFirst} />
       ) : tab === 'scorecard' ? (
-        <ScorecardView cards={match.scorecards} />
+        <ScorecardView cards={scorecards} />
       ) : (
-        <WinChart history={match.winProbabilityHistory} team={match.score.batting} />
+        <WinChart history={winHistory} team={score.batting} />
       )}
     </View>
   );

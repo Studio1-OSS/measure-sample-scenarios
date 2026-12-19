@@ -63,6 +63,14 @@ export type LiveMatch = MatchInfo & {
   winProbabilityHistory: { seq: number; value: number | null }[];
 };
 
+/** GET /matches/:id/score?since= — only what changed. */
+export type ScoreDelta = {
+  score: ScoreSummary;
+  balls: Ball[]; // oldest first
+  /** When the server wants to be asked again. Longer when it's busy. */
+  pollAfterMs: number;
+};
+
 export type Catalog = {
   live: (MatchInfo & { score: ScoreSummary })[];
   upcoming: { id: string; title: string; teams: string[]; startsAt: string; status: 'upcoming' }[];

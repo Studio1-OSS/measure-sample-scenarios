@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { ScoreSummary } from '../api/types';
 import { colors } from './theme';
@@ -10,8 +11,8 @@ const phaseLabel: Record<ScoreSummary['phase'], string> = {
   result: 'Result',
 };
 
-/** The score graphic over the video. */
-export function ScoreBug({ score, projection }: { score: ScoreSummary; projection: { projected: number; chance: number } | null }) {
+/** The score graphic over the video. Renders only when the score changes. */
+export const ScoreBug = memo(function ScoreBug({ score, projection }: { score: ScoreSummary; projection: { projected: number; chance: number } | null }) {
   return (
     <View style={styles.bug}>
       <View style={styles.row}>
@@ -28,7 +29,7 @@ export function ScoreBug({ score, projection }: { score: ScoreSummary; projectio
       </Text>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   bug: { position: 'absolute', left: 8, right: 8, bottom: 8, backgroundColor: 'rgba(8,12,28,0.82)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 },

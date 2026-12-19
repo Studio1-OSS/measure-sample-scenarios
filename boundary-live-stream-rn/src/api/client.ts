@@ -2,7 +2,7 @@ import type { Span } from '@measuresh/react-native';
 import { API_BASE, CLIENT_ID } from './config';
 import { traceHeaders } from '../telemetry/measure';
 import { streamHealth } from '../telemetry/streamHealth';
-import type { Catalog, LiveMatch, MatchInfo } from './types';
+import type { Catalog, LiveMatch, MatchInfo, ScoreDelta } from './types';
 
 export class ApiError extends Error {
   constructor(readonly status: number, readonly path: string) {
@@ -36,4 +36,7 @@ export const api = {
   match: (id: string) => get<MatchInfo>(`/matches/${id}`),
   /** The whole match, commentary and all. */
   live: (id: string, parent?: Span) => get<LiveMatch>(`/matches/${id}/live`, parent, 'score'),
+  /** Only the balls after `since`, and when to ask again. */
+  score: (id: string, since: number, parent?: Span) =>
+    get<ScoreDelta>(`/matches/${id}/score?since=${since}`, parent, 'score'),
 };
