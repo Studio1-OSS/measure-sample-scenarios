@@ -60,10 +60,17 @@ fi
 # (START_STICKY); a gap of over 2 minutes is reported as location_gap.
 adb shell input keyevent KEYCODE_HOME
 sleep 5
-adb root >/dev/null 2>&1; sleep 3
+# adb root restarts adbd on the device; wait for it to come back.
+adb root >/dev/null 2>&1
+adb wait-for-device
+sleep 3
 PID=$(adb shell pidof $PKG | tr -d '\r')
-log "killing $PKG (pid $PID)"
-[ -n "$PID" ] && adb shell kill -9 "$PID"
+if [ -n "$PID" ]; then
+  log "killing $PKG (pid $PID)"
+  adb shell kill -9 "$PID"
+else
+  log "WARNING: $PKG isn't running, so there's nothing to kill; app_killed won't be reported"
+fi
 for i in 1 2 3 4 5; do adb emu geo fix 77.6455 12.9762; sleep 30; done
 
 # Reopen: the app reports how the last process ended (app_killed).
