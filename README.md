@@ -6,6 +6,7 @@ Sample mobile apps monitored with [Measure.sh](https://measure.sh), the open sou
 | --- | --- | --- | --- |
 | [Rush](rush-nye-flutter/) | Flutter, Shorebird | Food delivery | On New Year's Eve, checkout turns grey from 22:15. Nothing crashes. Two Shorebird patches fix it and make checkout faster. |
 | [Settle](settle-payments-ios/) | iOS, SwiftUI | Fintech | After paying at the bank, the app says "Payment failed" while the payment is still processing. Customers tap Try again and pay twice. |
+| [Boundary](boundary-live-stream-rn/) | React Native, Expo | Live sports streaming | In the final overs of a cricket final, the video keeps buffering. The app's own score overlay is taking the bandwidth, and the UI stutters every second. The fix ships as an Expo update. |
 
 Each folder has:
 
@@ -24,8 +25,10 @@ Each project's versions are git tags with the project's name in front:
 | `rush/patch-2` | Shorebird patch that makes checkout faster |
 | `settle/v2.4.0` | Settle release, with the bug |
 | `settle/v2.4.1` | Settle release with the fix |
+| `boundary/v1.0.0` | Boundary store release, with the bug |
+| `boundary/ota-1` | Expo over-the-air update with the fix |
 
-`main` has the latest version of both apps.
+`main` has the latest version of every app.
 
 ```bash
 git checkout rush/release-1.0.0   # see the bug
@@ -34,4 +37,4 @@ git checkout main                 # back to the latest
 
 ## Measure credentials
 
-The apps read the Measure API key and URL from files that are not committed: `~/.gradle/gradle.properties` and `ios/Flutter/Measure.xcconfig` for Rush, `Config/Secrets.xcconfig` for Settle. Each project's README shows where to put them.
+The apps read the Measure API key and URL from files that are not committed: `~/.gradle/gradle.properties` and `ios/Flutter/Measure.xcconfig` for Rush, `Config/Secrets.xcconfig` for Settle, `.env.local` for Boundary. Each project's README shows where to put them.

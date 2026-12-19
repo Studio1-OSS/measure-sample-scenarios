@@ -4,6 +4,6 @@
     "strict": true,
     "types": ["jest", "node"]
   },
-  "include": ["src", "test", "app.config.ts", "expo-env.d.ts"],
+  "include": ["src", "test", "tools", "app.config.ts", "expo-env.d.ts"],
   "exclude": ["node_modules", "server"]
 }

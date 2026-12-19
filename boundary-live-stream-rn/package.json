@@ -37,7 +37,8 @@
     "server": "node server/boundary_server.mjs",
     "make-stream": "./server/make-stream.sh",
     "test": "jest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "demo:network": "tsx tools/network-sim.ts"
   },
   "private": true,
   "jest": {
