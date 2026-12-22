@@ -64,6 +64,25 @@ describe('ScorePoller', () => {
     poller.stop();
   });
 
+  it('does not start a second request when stopped and resumed during one', async () => {
+    let inFlight = 0, maxInFlight = 0, requests = 0;
+    const t = manualTimers();
+    const poller = new ScorePoller(async () => {
+      requests++; inFlight++; maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise((r) => setTimeout(r, 20));
+      inFlight--;
+      return delta([], 1000);
+    }, () => {}, () => {}, t.timers);
+    poller.start(0);
+    t.pending.shift()!.fn();
+    poller.stop();
+    poller.resume();
+    expect(t.pending).toHaveLength(0);
+    await new Promise((r) => setTimeout(r, 40));
+    expect({ requests, maxInFlight, scheduled: t.pending.length }).toEqual({ requests: 1, maxInFlight: 1, scheduled: 1 });
+    poller.stop();
+  });
+
   it('backs off after failures and resets on success', async () => {
     const results: (Error | ScoreDelta)[] = [new Error('503'), new Error('503'), new Error('503'), delta([], 2000)];
     const errors: number[] = [];

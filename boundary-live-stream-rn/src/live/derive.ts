@@ -1,4 +1,4 @@
-import type { Ball, Scorecard } from '../api/types';
+import type { Ball, Scorecard, ScoreDelta } from '../api/types';
 
 /** Batting and bowling cards for one innings, built from the balls we have. */
 export function scorecardFrom(balls: Ball[], innings: 1 | 2, team: string, against: string): Scorecard {
@@ -35,6 +35,17 @@ export function scorecardFrom(balls: Ball[], innings: 1 | 2, team: string, again
       economy: Math.round((b.runs / Math.max(1, b.balls)) * 60) / 10,
     })),
   };
+}
+
+/**
+ * True when `delta` can't be added to the balls we have: some are missing in
+ * between, because the server sends at most the last few overs, or the match
+ * started over and is behind us.
+ */
+export function needsFullLoad(have: Ball[], delta: ScoreDelta): boolean {
+  const lastSeq = have.length ? have[have.length - 1].seq : 0;
+  if (delta.score.seq < lastSeq) return true;
+  return delta.balls.length > 0 && delta.balls[0].seq > lastSeq + 1;
 }
 
 /** Appends new balls, ignoring any we already have. */

@@ -71,7 +71,7 @@ After `eas update:configure` (set `EAS_UPDATE_URL` in `.env.local`), export the 
 git checkout boundary/ota-1
 npx expo export --source-maps
 npx eas-cli@latest update --skip-bundler --branch production --message "Stop the score overlay starving the video"
-node_modules/@measuresh/react-native/scripts/upload_patch.sh --api_key "$MEASURE_ANDROID_API_KEY" --api_url "$MEASURE_ANDROID_API_URL" --path_to_sourcemap dist/_expo/static/js/android/<bundle>.hbc.map
+node_modules/@measuresh/react-native/scripts/upload_patch.sh --api_key "$MEASURE_ANDROID_API_KEY" --api_url "$MEASURE_ANDROID_API_URL" --path_to_sourcemap dist/_expo/static/js/android/<bundle>.hbc.map --patch_version "Stop the score overlay starving the video"
 ```
 
 Repeat the upload with the iOS key and the iOS source map.
@@ -102,7 +102,7 @@ npm run typecheck
 ## Layout
 
 - `src/app/`: screens (Expo Router).
-- `src/live/`: score polling (`useLiveScore`, `ScorePoller`), the score projection, and scorecards built from balls.
+- `src/live/`: score polling (`useLiveScore`, `LiveScoreFeed`, `ScorePoller`), the score projection, and scorecards built from balls.
 - `src/telemetry/`: the Measure wrapper, `PlaybackMonitor`, `JsStallMonitor`, `StreamHealth` and `WatchSession`.
 - `server/`: the mock backend (`boundary_server.mjs`), the match simulation and the stream generator.
 - `tools/network-sim.ts`: the side-by-side network simulation.

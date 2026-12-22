@@ -16,6 +16,7 @@ export class ScorePoller {
   private since = 0;
   private timer: Timer | null = null;
   private running = false;
+  private inFlight = false;
   private failures = 0;
 
   constructor(
@@ -28,16 +29,18 @@ export class ScorePoller {
     },
   ) {}
 
-  /** The last ball we have, to resume from after a pause. */
-  get lastSeq() {
-    return this.since;
-  }
-
   /** Starts polling after the ball with sequence number `since`. */
   start(since: number) {
     this.since = since;
+    this.resume();
+  }
+
+  /** Starts again after `stop`, from the last ball we have. */
+  resume() {
     this.running = true;
-    this.schedule(0);
+    // A request sent before the pause may still be out. It schedules the
+    // next one when it finishes; starting another here would make two.
+    if (!this.inFlight) this.schedule(0);
   }
 
   stop() {
@@ -52,22 +55,28 @@ export class ScorePoller {
     this.timer = this.timers.set(() => this.poll(), ms);
   }
 
-  /** Exposed for tests. */
-  async poll() {
+  private async poll() {
     this.timer = null;
+    this.inFlight = true;
+    const askedSince = this.since;
     let next: number;
     try {
-      const delta = await this.fetchDelta(this.since);
+      const delta = await this.fetchDelta(askedSince);
+      this.inFlight = false;
       if (!this.running) return;
       this.failures = 0;
+      // `start` may have moved us to another ball while we waited. Then this
+      // answer is about the old position: drop it and ask again.
+      if (this.since !== askedSince) return this.schedule(0);
       if (delta.balls.length > 0) this.since = delta.balls[delta.balls.length - 1].seq;
-      this.onDelta(delta);
       next = Math.max(1000, delta.pollAfterMs || 2000);
+      this.onDelta(delta);
     } catch (error) {
+      this.inFlight = false;
       if (!this.running) return;
       this.failures++;
-      this.onError(error, this.failures);
       next = Math.min(30_000, 2000 * 2 ** (this.failures - 1));
+      this.onError(error, this.failures);
     }
     this.schedule(next);
   }

@@ -9,9 +9,10 @@ import type { Ball } from '../api/types';
  */
 export function projectFinalScore(balls: Ball[], runs = 4000): { projected: number; chance: number } {
   const chase = balls.filter((b) => b.innings === 2);
-  const target = balls.filter((b) => b.innings === 1).at(-1)!.total.runs + 1;
+  const firstInnings = balls.filter((b) => b.innings === 1).at(-1);
   const last = chase.at(-1);
-  if (!last) return { projected: 0, chance: 0 };
+  if (!last || !firstInnings) return { projected: 0, chance: 0 };
+  const target = firstInnings.total.runs + 1;
   const bowled = last.over * 6 + last.ball;
   // How this batting side has scored so far, per legal ball.
   const recent = chase.slice(-30);

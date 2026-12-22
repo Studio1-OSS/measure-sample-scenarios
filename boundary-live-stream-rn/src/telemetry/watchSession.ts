@@ -1,3 +1,4 @@
+import { AppState, type NativeEventSubscription } from 'react-native';
 import { JsStallMonitor } from './jsStallMonitor';
 import { PlaybackMonitor } from './playbackMonitor';
 import { bindStreamHealth, streamHealth } from './streamHealth';
@@ -27,6 +28,7 @@ export class WatchSession {
   readonly span: Span;
   readonly playback: PlaybackMonitor;
   private readonly stalls: JsStallMonitor;
+  private appState: NativeEventSubscription | null = null;
 
   constructor(private readonly matchId: string) {
     this.span = startSpan('watch.session', { match_id: matchId });
@@ -49,11 +51,18 @@ export class WatchSession {
     trackEvent('watch_started', { match_id: this.matchId });
     streamHealth.start();
     this.stalls.start();
+    // Timers don't run while the app is in the background. Left on, the
+    // monitor would report the whole time away as one long stall.
+    this.appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') this.stalls.start();
+      else this.stalls.stop();
+    });
     this.playback.opened(this.matchId);
   }
 
   stop() {
     this.playback.closed();
+    this.appState?.remove();
     this.stalls.stop();
     streamHealth.stop();
     this.span.end();

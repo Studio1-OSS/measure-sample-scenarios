@@ -115,6 +115,8 @@ tick() {
 }
 ```
 
+The monitor is off while the app is in the background. Timers pause there, and the first one after coming back would report the whole time away as one long stall.
+
 Every stall of 100 ms or more is counted in `stream_health`, and stalls of 250 ms or more get their own `js.stall` span, backdated to when the stall started.
 
 ### One event every 30 seconds, not one per poll
@@ -174,7 +176,7 @@ this.onDelta(delta);
 this.schedule(Math.max(1000, delta.pollAfterMs || 2000)); // the server decides
 ```
 
-After a failure it waits 2, 4, 8 seconds and so on, up to 30. It stops while the app is in the background.
+After a failure it waits 2, 4, 8 seconds and so on, up to 30. It stops while the app is in the background. If the viewer comes back after missing more balls than the server sends at once, the app loads the whole match one more time and carries on from there.
 
 **Render only what changed.** The commentary is a virtualized `FlatList` of memoized rows. A ball never changes once it's bowled, so each row renders once. The score overlay is memoized, and the projection, scorecards and win chart are recomputed only when a new ball arrives, and only while their tab is open.
 
