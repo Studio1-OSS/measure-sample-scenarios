@@ -36,7 +36,7 @@ jobs:
           - version: "1.0.0"
             ref: b6c568c43e281f818212de5a15f03d075173e9d1 # rider/v1.0.0
           - version: "1.1.0"
-            ref: 1ad30a0dfcfeda5c23621ba9af08c4aa0349382f # rider/v1.1.0
+            ref: 33a7a98f6e51a273f3b773efcfcb35a4daacb814 # rider/v1.1.0
     env:
       ORG_GRADLE_PROJECT_MEASURE_API_KEY: ${{ secrets.MEASURE_ANDROID_API_KEY }}
       ORG_GRADLE_PROJECT_MEASURE_API_URL: ${{ secrets.MEASURE_ANDROID_API_URL }}
@@ -103,7 +103,7 @@ jobs:
           - version: "1.0.0"
             ref: 55f52583e6b3c2e1533886e7de61877d785eacbf # boundary/v1.0.0
           - version: "ota-1"
-            ref: 73622137074848264a9faffe961bad158c3ebcca # boundary/ota-1
+            ref: d77497351eb37ac5d52c62db35313eb20a18bf98 # boundary/ota-1
     env:
       MEASURE_ANDROID_API_KEY: ${{ secrets.MEASURE_ANDROID_API_KEY }}
       MEASURE_ANDROID_API_URL: ${{ secrets.MEASURE_ANDROID_API_URL }}

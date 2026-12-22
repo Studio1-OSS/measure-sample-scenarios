@@ -10,6 +10,12 @@ APK=$2
 PKG=dev.rushdemo.rider
 . "$(dirname "$0")/ui.sh"
 
+# Needed for the kill further down. It restarts adbd, which would end a
+# running logcat, so do it before anything else.
+adb root >/dev/null 2>&1
+adb wait-for-device
+sleep 3
+
 adb logcat -c
 adb logcat > "$SHOTS/logcat.txt" 2>&1 &
 adb install -r -g "$APK"
@@ -55,15 +61,13 @@ else
   shot "$VERSION-06-delivered"
 fi
 
-# A mid-shift kill: go to the home screen and kill the process, as Android
-# does under memory pressure. The location service comes back on its own
-# (START_STICKY); a gap of over 2 minutes is reported as location_gap.
+# A mid-shift kill: go to the home screen and kill the process. Android
+# records it as "signaled", not "low_memory", because it wasn't Android that
+# ran out of memory. Tracking starts again when Android restarts the service or,
+# if it can't, when the app is reopened. Either way the first fix after a gap
+# of over 2 minutes is reported as location_gap.
 adb shell input keyevent KEYCODE_HOME
 sleep 5
-# adb root restarts adbd on the device; wait for it to come back.
-adb root >/dev/null 2>&1
-adb wait-for-device
-sleep 3
 PID=$(adb shell pidof $PKG | tr -d '\r')
 if [ -n "$PID" ]; then
   log "killing $PKG (pid $PID)"
