@@ -29,7 +29,7 @@ Each project's versions are git tags, such as `rider/v1.0.0` (the bug) and `ride
 
 | App | Checked | Not checked yet |
 | --- | --- | --- |
-| Boundary | Tests, type check, the network simulator, an Android release build (x86_64, without real Measure keys), the app in a browser (without video, which the web build doesn't play), and both versions on an Android emulator. In two runs of about 4 minutes in the traffic spike, 1.0.0's video fell behind and stopped for good, and the fix's kept playing | A real phone, and any iOS build |
+| Boundary | Tests, type check, the network simulator, an Android release build (x86_64, without real Measure keys), the app in a browser (without video, which the web build doesn't play), and both versions on an Android emulator. In three runs of about 4 minutes in the traffic spike, 1.0.0's video fell behind and stopped for good, and the fix's kept playing | A real phone, and any iOS build |
 | Settle | The `SettleKit` package and its tests, on Linux, including a whole payment against the mock gateway | The iOS app itself has never been built |
 | Rush Rider | Tests, Android lint, a debug build, photo uploads against the mock server, and both versions on an Android emulator: 1.0.0 failed all 3 uploads and stayed stuck, 1.1.0 uploaded first time in 5.1 seconds and delivered | A real phone, and the freeze after the photo |
 | Rush | Tests and `flutter analyze` | On a phone or emulator |

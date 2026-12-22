@@ -10,7 +10,7 @@ cover_image:
 DRAFT. Before publishing:
 - Run the app on a device with your Measure keys and replace each "TODO: screenshot" with a real capture from the dashboard.
 - DEV needs uploaded images: replace the relative screenshot paths with the URLs DEV gives you.
-- The numbers below come from the mock server and the simulator in this repo, from the web build under Chrome's CPU throttling, and from two runs of each version on an Android 14 emulator. Re-check them against your own Measure traces on a real phone.
+- The numbers below come from the mock server and the simulator in this repo, from the web build under Chrome's CPU throttling, and from three runs of each version on an Android 14 emulator. Re-check them against your own Measure traces on a real phone.
 -->
 
 The last over of a cricket final is the moment a streaming app exists for. Millions of people open it at once, and the ones who were already watching don't blink.
@@ -25,7 +25,7 @@ All the code is in this repository. `boundary/v1.0.0` is the store release, and 
 
 - **The score overlay starved the video.** 1.0.0 downloaded the whole match, about 80 KB and growing, every second. When the API slowed down in the final overs, the requests piled up, up to 5 at once, and took the bandwidth the video needed.
 - **Only when it mattered.** In this repo's simulator, 1.0.0 rebuffered 18 and 22 times in 90 seconds of traffic spike, and never on a quiet day. The fix never rebuffered.
-- **On Android, the video died.** In both runs on an emulator, 1.0.0's video fell so far behind that it stopped for good, while the score kept updating. With the fix it kept playing.
+- **On Android, the video died.** In all three runs on an emulator, 1.0.0's video fell so far behind that it stopped for good, while the score kept updating. With the fix it kept playing.
 - **The UI stuttered too.** Every poll re-rendered the whole Watch screen. Under 6× CPU throttling in the web build, that blocked the JavaScript thread for up to 210 ms once a second. After the fix: 2 short stalls in 30 seconds, the longest 55 ms.
 - **Measure tells the two problems apart.** `playback.rebuffer` spans carry the number of score requests in flight, and `js.stall` spans show the blocked JS thread.
 - **The fix ships over the air, and Measure knows.** The React Native SDK adds the Expo update ID to its spans and events by itself, and a Metro wrapper gives every bundle a patch ID, so crashes from the update can be symbolicated with its own source map.
@@ -151,7 +151,7 @@ Check out `boundary/v1.0.0`, start the server and open **Watch live**. The repla
 
 **`stream_health` puts a number on it.** In 1.0.0, a 30-second window during the spike has about 30 score requests and over 2 MB of score data. The video needs about 130 KB a second. On a 1.6 Mbps connection, the score overlay was taking more than a third of the bandwidth just to repaint a number that changes every 8 seconds.
 
-**For some viewers, the video never comes back.** A live HLS stream only offers its last few seconds, 12 in this demo. A player that keeps stalling falls further and further behind, until the part it needs next is gone. On Android, ExoPlayer then throws a `BehindLiveWindowException`, `expo-video` reports the status `error`, and the player stops. In our emulator run that happened 83 seconds after opening the match. The screen kept showing a live score over a dead video, and the app hadn't crashed, so a crash report would never tell you. In Measure, look for the handled error `player error: …` in the same sessions as the rebuffers.
+**For some viewers, the video never comes back.** A live HLS stream only offers its last few seconds, 12 in this demo. A player that keeps stalling falls further and further behind, until the part it needs next is gone. On Android, ExoPlayer then throws a `BehindLiveWindowException`, `expo-video` reports the status `error`, and the player stops. In two of our emulator runs, that happened 71 and 83 seconds after opening the match. The screen kept showing a live score over a dead video, and the app hadn't crashed, so a crash report would never tell you. In Measure, look for the handled error `player error: …` in the same sessions as the rebuffers.
 
 **`js.stall` shows the second problem.** Each of those polls replaced the whole match object in React state, so the Watch screen re-rendered everything: every commentary row in a `ScrollView`, the scorecards and the score projection. In the web build under 6× CPU throttling, that blocked the JavaScript thread 30 times in 30 seconds, for up to 210 ms. On a mid-range Android phone running Hermes, expect worse.
 
@@ -215,12 +215,12 @@ The simulator in `tools/network-sim.ts` runs two viewers side by side against th
 | Fix, spike (both runs) | 0 | 0 s | 85–90 KB | 1 |
 | 1.0.0, quiet day | 0 | 0 s | 6,875 KB | 1 |
 
-The simulator's player skips ahead when it falls too far behind. The real one on Android gives up. This is the app on an Android 14 emulator, about 4 minutes in the same spike, two runs of each version:
+The simulator's player skips ahead when it falls too far behind. The real one on Android gives up. This is the app on an Android 14 emulator, about 4 minutes in the same spike, three runs of each version:
 
 | | Video segments received | Took longer to arrive than to play | Video at the end |
 | --- | --- | --- | --- |
-| 1.0.0 | 31 and 37 | 23 and 22 | Stopped, both times |
-| Fix | 107 and 117 | 0 and 0 | Still playing, both times |
+| 1.0.0 | 31, 37 and 31 | 23, 22 and 21 | Stopped, every time |
+| Fix | 107, 117 and 118 | 0, 0 and 0 | Still playing, every time |
 
 And the JavaScript thread, measured in the web build under Chrome's 6× CPU throttle, 30 seconds on the Watch screen:
 
