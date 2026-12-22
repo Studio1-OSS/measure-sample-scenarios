@@ -1,6 +1,6 @@
 # Handoff: Measure.sh samples and articles
 
-This explains where each sample app and article stands, and what is left to do before publishing. Every article is a complete draft, and every project's tests pass. What's missing everywhere is real Measure dashboard data and screenshots, and none of the apps has been run on a real phone yet. Rush Rider and Boundary have been run on an Android emulator: see [What has been checked](#what-has-been-checked).
+This explains where each sample app and article stands, and what is left to do before publishing. Every article is a complete draft, and every project's tests pass. What's missing everywhere is screenshots from the Measure dashboard, and none of the apps has been run on a real phone yet. Rush Rider and Boundary run on an Android emulator and send their data to Measure: see [What has been checked](#what-has-been-checked).
 
 ## The tutorials
 
@@ -66,7 +66,9 @@ Every article starts with an HTML comment headed `DRAFT. Before publishing:` tha
 
 You need a Measure app for each platform (Android, iOS) and its API key and URL. Each project's README shows where to put them. Keys are never committed.
 
-- **Android (Rush Rider and Boundary), no device needed:** run the **Android demos** workflow (Actions → Android demos → Run workflow). It builds the old and new versions, runs each on an emulator and replays the bug, so Measure gets sessions to compare. It needs the repository secrets `MEASURE_ANDROID_API_KEY` and `MEASURE_ANDROID_API_URL`. If the repo has moved to another organisation, add the secrets again there: they don't move with the repo. Each job uploads screenshots and logs as an artifact. The scripts are in `.github/scripts/`. The first Rush Rider run was reported as failed, but GitHub lists no run in this repo, so there is no log to go on. Expect to debug the first run.
+- **Android (Rush Rider and Boundary), no device needed:** run the **Android demos** workflow (Actions → Android demos → Run workflow). It builds the old and new versions, runs each on an emulator and replays the bug, so Measure gets sessions to compare. It needs the repository secrets `MEASURE_ANDROID_API_KEY` and `MEASURE_ANDROID_API_URL`. If the repo has moved to another organisation, add the secrets again there: they don't move with the repo. Each job uploads screenshots and logs as an artifact. The scripts are in `.github/scripts/`. The log ends with how much data was still waiting to be sent.
+  - Both apps send to the same Measure app, and both have a version 1.0.0. Tell them apart by the names of their spans and events. For cleaner screenshots, create a second Android app in Measure for Boundary, save its key as `MEASURE_BOUNDARY_API_KEY`, and run the workflow for Boundary again.
+  - The first run that sent data was [on 22 December](https://github.com/shivaylamba/measure-samples/actions/runs/51068202825). In Traces, Rush Rider's failed uploads are trace `5d9822ec03a7b928e2479fa32ed2a77d` (1.0.0), and the one that worked is `fe4880fb66911c66955d46acd4d399c5` (1.1.0).
   - The workflow kills Rush Rider with `kill -9`, so `app_killed` says `signaled` there. The article's `low_memory` needs a phone that is really short of memory: for that screenshot, use a low-end phone, or show the `signaled` one and say so.
   - Rush Rider 1.0.0 asks for a location only after the rider has moved 15 metres, so it also sends `location_gap` with `cause: no_fix` when they stand still. Filter on `cause: process_restarted` when you compare the versions.
 - **Boundary on a phone:** an Expo development build, as described in its README.
