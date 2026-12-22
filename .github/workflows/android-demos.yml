@@ -5,6 +5,8 @@
 # Needs two repository secrets, from an Android app in your Measure
 # dashboard: MEASURE_ANDROID_API_KEY and MEASURE_ANDROID_API_URL. Without
 # them the apps still build and run, but send nothing to Measure.
+# Both samples send to that one app. To keep them apart, create a second app
+# in Measure for Boundary and add its key as MEASURE_BOUNDARY_API_KEY.
 #
 # Each run uploads screenshots, the device log and the demo server's log as
 # an artifact. The APKs aren't uploaded, because they contain the API key.
@@ -48,7 +50,15 @@ jobs:
         run: |
           if [ -z "$KEY" ] || [ -z "$URL" ]; then
             echo "::warning::MEASURE_ANDROID_API_KEY or MEASURE_ANDROID_API_URL isn't set, so nothing will be sent to Measure."
+            exit 0
           fi
+          # Reads the SDK's config, which checks the key and stores nothing.
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 -H "Authorization: Bearer $KEY" "${URL%/}/config" || true)
+          case "$code" in
+            200|304) echo "Measure accepted the key (HTTP $code)." ;;
+            401|404) echo "::error::Measure refused the key or the URL (HTTP $code)."; exit 1 ;;
+            *) echo "::warning::Couldn't check the key with Measure (HTTP $code)." ;;
+          esac
       - uses: actions/checkout@v4
         with:
           path: main
@@ -126,17 +136,25 @@ jobs:
           - version: "ota-1"
             ref: d77497351eb37ac5d52c62db35313eb20a18bf98 # boundary/ota-1
     env:
-      MEASURE_ANDROID_API_KEY: ${{ secrets.MEASURE_ANDROID_API_KEY }}
+      MEASURE_ANDROID_API_KEY: ${{ secrets.MEASURE_BOUNDARY_API_KEY || secrets.MEASURE_ANDROID_API_KEY }}
       MEASURE_ANDROID_API_URL: ${{ secrets.MEASURE_ANDROID_API_URL }}
     steps:
       - name: Check the Measure secrets
         env:
-          KEY: ${{ secrets.MEASURE_ANDROID_API_KEY }}
+          KEY: ${{ secrets.MEASURE_BOUNDARY_API_KEY || secrets.MEASURE_ANDROID_API_KEY }}
           URL: ${{ secrets.MEASURE_ANDROID_API_URL }}
         run: |
           if [ -z "$KEY" ] || [ -z "$URL" ]; then
             echo "::warning::MEASURE_ANDROID_API_KEY or MEASURE_ANDROID_API_URL isn't set, so nothing will be sent to Measure."
+            exit 0
           fi
+          # Reads the SDK's config, which checks the key and stores nothing.
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 -H "Authorization: Bearer $KEY" "${URL%/}/config" || true)
+          case "$code" in
+            200|304) echo "Measure accepted the key (HTTP $code)." ;;
+            401|404) echo "::error::Measure refused the key or the URL (HTTP $code)."; exit 1 ;;
+            *) echo "::warning::Couldn't check the key with Measure (HTTP $code)." ;;
+          esac
       - uses: actions/checkout@v4
         with:
           path: main

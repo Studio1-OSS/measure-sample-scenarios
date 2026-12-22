@@ -89,11 +89,13 @@ shot "$VERSION-07-reopened"
 
 # Background the app and give Measure time to send what it has.
 adb shell input keyevent KEYCODE_HOME
+measure_queue "before waiting"
 log "waiting for Measure to upload"
 sleep 90
 adb shell am start -n $PKG/.MainActivity
 sleep 5
 adb shell input keyevent KEYCODE_HOME
 sleep 30
+measure_queue "at the end"
 summary
 log "done"

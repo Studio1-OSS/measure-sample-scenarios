@@ -76,5 +76,13 @@ summary() {
   echo "::endgroup::"
 }
 
+# measure_queue: how much Measure's SDK still has on the phone. It deletes what
+# it has sent, so a falling count means the data is reaching Measure.
+measure_queue() {
+  local n
+  n=$(adb shell "for t in events spans batches; do echo \$t=\$(sqlite3 /data/data/$PKG/databases/measure.db \"select count(*) from \$t\" 2>&1); done" | tr -d '\r' | paste -sd' ' -)
+  log "Measure queue ($1): ${n:-unknown}"
+}
+
 # shot NAME: saves a screenshot.
 shot() { adb exec-out screencap -p > "$SHOTS/$1.png"; log "screenshot: $1"; }

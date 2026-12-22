@@ -9,6 +9,11 @@ PKG=dev.boundarydemo.live
 APP_NAME="Boundary"
 . "$(dirname "$0")/ui.sh"
 
+# Lets measure_queue read the app's data. It restarts adbd, so do it first.
+adb root >/dev/null 2>&1
+adb wait-for-device
+sleep 3
+
 adb logcat -c
 adb logcat > "$SHOTS/logcat.txt" 2>&1 &
 adb install -r -g "$APK"
@@ -33,11 +38,13 @@ tap "Win chance" 10 && sleep 5 && shot "$VERSION-04-win-chance"
 adb shell input keyevent KEYCODE_BACK
 sleep 5
 adb shell input keyevent KEYCODE_HOME
+measure_queue "before waiting"
 log "waiting for Measure to upload"
 sleep 90
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
 sleep 5
 adb shell input keyevent KEYCODE_HOME
 sleep 30
+measure_queue "at the end"
 summary
 log "done"
