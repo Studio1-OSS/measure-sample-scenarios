@@ -42,6 +42,7 @@ const match = buildMatch();
 const chaseBalls = match.balls.filter((b) => b.innings === 2);
 const firstInningsCount = match.balls.length - chaseBalls.length;
 let startedAt = Date.now();
+const bootedAt = startedAt;
 
 // ---------------------------------------------------------------- match clock
 
@@ -260,7 +261,7 @@ createServer(async (req, res) => {
     res.end(JSON.stringify({ error: String(err) }));
   }
   if (LOG_VIDEO || (!path.endsWith('.ts') && !path.endsWith('.m3u8'))) {
-    console.log(`${req.method} ${path} ${res.statusCode} ${Date.now() - started}ms client=${client} traceparent=${req.headers.traceparent ?? '-'}`);
+    console.log(`${req.method} ${path} ${res.statusCode} ${Date.now() - started}ms client=${client} traceparent=${req.headers.traceparent ?? '-'} at=${((Date.now() - bootedAt) / 1000).toFixed(1)}s`);
   }
 }).listen(PORT, () => {
   console.log(`boundary server on :${PORT}: chase replays from over ${START_OVER}, a ball every ${BALL_SECONDS}s, spike from over ${SPIKE_FROM_OVER}`);

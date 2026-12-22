@@ -29,7 +29,7 @@ Each project's versions are git tags, such as `rider/v1.0.0` (the bug) and `ride
 
 | App | Checked | Not checked yet |
 | --- | --- | --- |
-| Boundary | Tests, type check, the network simulator, an Android release build (x86_64, without real Measure keys), the app in a browser (without video, which the web build doesn't play), and both versions on an Android emulator: every step of the demo script worked | Rebuffers on the emulator, a real phone, and any iOS build |
+| Boundary | Tests, type check, the network simulator, an Android release build (x86_64, without real Measure keys), the app in a browser (without video, which the web build doesn't play), and both versions on an Android emulator. In about 4 minutes of traffic spike, 1.0.0 got 31 video segments, 23 of them late, then stopped asking for video; the fix got 107, none late | Why the video stops for good in 1.0.0, a real phone, and any iOS build |
 | Settle | The `SettleKit` package and its tests, on Linux, including a whole payment against the mock gateway | The iOS app itself has never been built |
 | Rush Rider | Tests, Android lint, a debug build, photo uploads against the mock server, and both versions on an Android emulator: 1.0.0 failed all 3 uploads and stayed stuck, 1.1.0 uploaded first time in 5.1 seconds and delivered | A real phone, and the freeze after the photo |
 | Rush | Tests and `flutter analyze` | On a phone or emulator |
@@ -41,6 +41,7 @@ Every article starts with an HTML comment headed `DRAFT. Before publishing:` tha
 ### Boundary (live streaming)
 
 - 3 screenshots: `playback.rebuffer` spans on 1.0.0, a session timeline with overlapping `/live` requests and a rebuffer, and rebuffer counts before and after the Expo update.
+- On the Android emulator, 1.0.0 doesn't only rebuffer: the video stops and doesn't come back. The simulator skips ahead instead, so the article only describes rebuffers. Once the cause is confirmed, add it to the article.
 - The numbers come from the mock server's network simulator and from the web build under Chrome CPU throttling. With a 90-second traffic spike, 1.0.0 rebuffered 18 and 22 times in two runs, and the fix 0 times. JS stalls over 6× throttling dropped from 30 to 2. Re-check them against real Measure traces.
 
 ### Settle (fintech and privacy)

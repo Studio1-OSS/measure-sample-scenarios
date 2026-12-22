@@ -195,6 +195,8 @@ jobs:
                  if ($2 ~ /\.ts$/ && ms>2000) late++ }
                END { for (k in n) printf "%d, %d, %d, %s\n", n[k], t[k]/n[k], m[k], k
                      if (n["GET /hls/final-2026/seg-N.ts 200"]) printf "%d, 0, 0, video segments took longer to arrive than their 2 seconds of video\n", late }' server.log | sort -rn
+          echo "last video segment, last playlist, last score request:"
+          for what in '\.ts ' '\.m3u8 ' '/(live|score) '; do grep -E "$what" server.log | tail -1 | grep -oE 'at=[0-9.]+s' || echo "none"; done
           echo "::group::Last 200 requests"
           tail -n 200 server.log
           echo "::endgroup::"

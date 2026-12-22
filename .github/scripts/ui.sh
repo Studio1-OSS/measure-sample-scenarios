@@ -50,8 +50,8 @@ on_screen() {
 # replay the bug never looks like one that did.
 die() { shot "failed"; log "FAILED: $*"; echo "::error::$*"; summary; exit 1; }
 
-# must_tap TEXT [SECONDS]: tap, or fail the job.
-must_tap() {
+# tap TEXT [SECONDS]: waits for TEXT, then taps its centre.
+tap() {
   local text=$1 timeout=${2:-30} pos try
   for try in 1 2 3; do
     wait_for "$text" "$timeout" || return 1
@@ -64,6 +64,16 @@ must_tap() {
     fi
   done
   return 1
+}
+
+# must_tap TEXT [SECONDS]: tap, or fail the job.
+must_tap() { tap "$@" || die "couldn't tap \"$1\""; }
+
+# summary: crashes, player errors and Measure's own lines from the device log.
+summary() {
+  echo "::group::Device log: crashes, kills, player errors and Measure"
+  grep -E "E AndroidRuntime|ANR in|Process ${PKG:?} .*has died| [EWI] Measure|ExoPlayer|BehindLiveWindow" "$SHOTS/logcat.txt" | tail -80
+  echo "::endgroup::"
 }
 
 # shot NAME: saves a screenshot.
