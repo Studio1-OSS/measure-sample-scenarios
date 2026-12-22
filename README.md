@@ -9,6 +9,8 @@ Sample mobile apps monitored with [Measure.sh](https://measure.sh), the open sou
 | [Rush Rider](rush-rider-android/) | Android, Kotlin, Compose | Food delivery (riders) | Riders get stuck at the door: the proof-of-delivery photo won't upload on a weak signal, the app freezes after the camera, and Android kills it mid-shift. One cause, the full 12 MP photo. |
 | [Boundary](boundary-live-stream-rn/) | React Native, Expo | Live sports streaming | In the final overs of a cricket final, the video keeps buffering. The app's own score overlay is taking the bandwidth, and the UI stutters every second. The fix ships as an Expo update. |
 
+Picking up the articles? Start with [HANDOFF.md](HANDOFF.md): where each app and article stands, and what's left before publishing.
+
 Each folder has:
 
 - `README.md`: what the app does and how to run it;
