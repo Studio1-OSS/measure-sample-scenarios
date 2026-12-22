@@ -27,36 +27,37 @@ sleep 8
 shot "$VERSION-01-launch"
 
 # Go online and take an order.
-tap "Go online" 60
-tap "Accept order" 60
+must_tap "Go online" 60
+must_tap "Accept order" 60
 shot "$VERSION-02-accepted"
 adb emu geo fix 77.6420 12.9725
-tap "Arrived at restaurant"
-tap "Picked up the order"
+must_tap "Arrived at restaurant"
+must_tap "Picked up the order"
 adb emu geo fix 77.6455 12.9762
-tap "Arrived at customer"
+must_tap "Arrived at customer"
 shot "$VERSION-03-at-customer"
 
 # Proof of delivery with a 12 MP photo.
-tap "Take proof photo"
-tap "Use 12 MP test photo (emulator)"
+must_tap "Take proof photo"
+must_tap "Use 12 MP test photo (emulator)"
 sleep 5
 shot "$VERSION-04-photo"
 
 if [ "$VERSION" = "1.0.0" ]; then
   # The upload fails; the rider tries again, twice, and can't deliver.
   for attempt in 2 3; do
-    wait_for "Try again" 90 && shot "$VERSION-05-failed-$attempt"
-    tap "Try again" 10
+    wait_for "Try again" 90 || die "the upload didn't fail, so the bug wasn't replayed"
+    shot "$VERSION-05-failed-$attempt"
+    must_tap "Try again" 10
     sleep 3
   done
-  wait_for "Try again" 90
+  wait_for "Try again" 90 || die "the third upload didn't fail"
   shot "$VERSION-06-still-stuck"
 else
   # Deliver at once; the photo uploads in the background.
   sleep 3
   shot "$VERSION-05-uploading"
-  tap "Mark delivered" 30
+  must_tap "Mark delivered" 30
   sleep 20
   shot "$VERSION-06-delivered"
 fi
@@ -90,4 +91,5 @@ adb shell am start -n $PKG/.MainActivity
 sleep 5
 adb shell input keyevent KEYCODE_HOME
 sleep 30
+summary
 log "done"

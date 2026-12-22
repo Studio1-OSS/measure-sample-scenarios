@@ -20,7 +20,29 @@ wait_for() {
     sleep 2
   done
   log "NOT on screen after ${timeout}s: $text"
+  log "what is on screen: $(on_screen)"
   return 1
+}
+
+# on_screen: the texts on screen, on one line, for the log.
+on_screen() {
+  local xml; xml=$(dump)
+  [ -n "$xml" ] || { echo "(couldn't read the screen)"; return; }
+  printf '%s' "$xml" | grep -oE ' (text|content-desc)="[^"]+"' | cut -d'"' -f2 | paste -sd'|' -
+}
+
+# die MESSAGE: the demo can't go on. Fails the job, so a run that didn't
+# replay the bug never looks like one that did.
+die() { shot "failed"; log "FAILED: $*"; echo "::error::$*"; summary; exit 1; }
+
+# must_tap TEXT [SECONDS]: tap, or fail the job.
+must_tap() { tap "$@" || die "couldn't tap \"$1\""; }
+
+# summary: crashes and Measure's own lines from the device log.
+summary() {
+  echo "::group::Device log: crashes, kills and Measure"
+  grep -E "FATAL EXCEPTION|AndroidRuntime|ANR in|Process .* has died|lowmemorykiller|[Mm]easure" "$SHOTS/logcat.txt" | tail -80
+  echo "::endgroup::"
 }
 
 # tap TEXT [SECONDS]: waits for TEXT, then taps its centre.

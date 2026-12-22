@@ -15,7 +15,7 @@ adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
 sleep 15
 shot "$VERSION-01-home"
 
-tap "Watch live" 60
+must_tap "Watch live" 60
 for i in 1 2 3 4 5 6; do
   sleep 30
   shot "$VERSION-02-watching-$i"
@@ -34,4 +34,5 @@ adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
 sleep 5
 adb shell input keyevent KEYCODE_HOME
 sleep 30
+summary
 log "done"
