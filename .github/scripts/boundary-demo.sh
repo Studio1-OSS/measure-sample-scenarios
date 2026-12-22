@@ -11,6 +11,9 @@ PKG=dev.boundarydemo.live
 adb logcat -c
 adb logcat > "$SHOTS/logcat.txt" 2>&1 &
 adb install -r -g "$APK"
+# Let the freshly booted emulator settle, and clear any pop-up.
+sleep 20
+dismiss_anr || true
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
 sleep 15
 shot "$VERSION-01-home"

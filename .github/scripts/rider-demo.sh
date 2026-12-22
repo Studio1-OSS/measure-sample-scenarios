@@ -19,6 +19,9 @@ sleep 3
 adb logcat -c
 adb logcat > "$SHOTS/logcat.txt" 2>&1 &
 adb install -r -g "$APK"
+# Let the freshly booted emulator settle, and clear any pop-up.
+sleep 20
+dismiss_anr || true
 adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION || true
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
 adb emu geo fix 77.6412 12.9719

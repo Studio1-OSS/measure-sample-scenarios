@@ -12,10 +12,24 @@ dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb exec-o
 # find TEXT: prints "x y" of the element, or fails.
 find() { dump | python3 "$HERE/ui_find.py" "$1"; }
 
+# dismiss_anr: the emulator is slow, so Android sometimes says an app "isn't
+# responding", over whatever is on screen. Logs which app it was and taps
+# "Wait". It may be the sample itself, so the log line matters.
+dismiss_anr() {
+  local xml pos title
+  xml=$(dump)
+  title=$(printf '%s' "$xml" | grep -oE 'text="[^"]*t responding"' | head -1 | cut -d'"' -f2)
+  [ -n "$title" ] || return 1
+  pos=$(printf '%s' "$xml" | python3 "$HERE/ui_find.py" "Wait") || return 1
+  adb shell input tap $pos
+  log "dismissed: $title"
+}
+
 # wait_for TEXT [SECONDS]: waits until TEXT is on screen.
 wait_for() {
   local text=$1 timeout=${2:-30} i
   for ((i = 0; i < timeout; i += 2)); do
+    dismiss_anr && sleep 2
     if find "$text" >/dev/null; then log "on screen: $text"; return 0; fi
     sleep 2
   done
@@ -41,7 +55,7 @@ must_tap() { tap "$@" || die "couldn't tap \"$1\""; }
 # summary: crashes and Measure's own lines from the device log.
 summary() {
   echo "::group::Device log: crashes, kills and Measure"
-  grep -E "FATAL EXCEPTION|AndroidRuntime|ANR in|Process .* has died|lowmemorykiller|[Mm]easure" "$SHOTS/logcat.txt" | tail -80
+  grep -E "E AndroidRuntime|ANR in|Process ${PKG:-} .*has died| [EWI] Measure" "$SHOTS/logcat.txt" | tail -80
   echo "::endgroup::"
 }
 
@@ -49,7 +63,7 @@ summary() {
 tap() {
   local text=$1 timeout=${2:-30} pos
   wait_for "$text" "$timeout" || return 1
-  pos=$(find "$text") || return 1
+  pos=$(find "$text") || { wait_for "$text" 10 && pos=$(find "$text"); } || return 1
   adb shell input tap $pos
   log "tapped: $text"
   sleep 1

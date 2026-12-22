@@ -88,6 +88,7 @@ jobs:
           target: google_apis
           profile: pixel_6 # the default is a 320x640 screen, too small for the buttons
           ram-size: 4096M
+          cores: 4
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash main/.github/scripts/rider-demo.sh ${{ matrix.version }} app/rush-rider-android/app/build/outputs/apk/debug/app-debug.apk
@@ -178,6 +179,7 @@ jobs:
           target: google_apis
           profile: pixel_6 # the default is a 320x640 screen, too small for the buttons
           ram-size: 4096M
+          cores: 4
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: bash main/.github/scripts/boundary-demo.sh ${{ matrix.version }} app/boundary-live-stream-rn/android/app/build/outputs/apk/release/app-release.apk
