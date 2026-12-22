@@ -69,7 +69,7 @@ class ScreenshotTest {
         compose.setContent {
             RiderTheme {
                 ProofScreen(
-                    RiderUi(rider, online = true, order = order, step = Step.AtCustomer, proof = ProofUi(photo = photo, preview = preview)),
+                    RiderUi(rider, online = true, order = order, step = Step.AtCustomer, proof = ProofUi(photo = photo, photoBytes = photo.length(), preview = preview)),
                     UploadStatus("running", sent = photo.length() / 3, total = photo.length(), attempt = 2),
                     showSamplePhoto = false, onTakePhoto = {}, onSamplePhoto = {}, onDelivered = {},
                 )

@@ -107,7 +107,13 @@ exits.filter { it.timestamp > lastSeen }
 
 Crashes and ANRs are left out, because Measure already reports them.
 
+Not every phone can tell Android that a kill was about memory. Where it can't, the same kill is recorded as `signaled`, with the signal number and no cause. So look at both reasons, and at `pss_mb`: a process that held hundreds of megabytes and was `signaled` in the background was very likely killed for memory. (`ActivityManager.isLowMemoryKillReportSupported()` tells you which kind of phone you're on.)
+
 The location service adds the other half: when the first fix after the service starts comes long after the last one sent while online, the process died in between. That's a `location_gap` with `cause: process_restarted`.
+
+For that to mean anything, a rider who isn't moving must still produce fixes. `requestLocationUpdates` takes a minimum distance, and it's tempting to set one to save battery. With 15 metres, a rider waiting ten minutes at a restaurant sends nothing, and every long wait looks like a gap. Rush Rider 1.1.0 asks for a fix every 10 seconds with no minimum distance, and sends them in batches every 30 seconds.
+
+Android may also refuse to start a location service from the background after a kill. Then the service sends `tracking_stopped` and stops, and the app starts it again when the rider opens it.
 
 ## Stuck at the door: what Measure showed
 

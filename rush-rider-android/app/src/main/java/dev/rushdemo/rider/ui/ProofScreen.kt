@@ -70,7 +70,7 @@ fun ProofScreen(
             LinearProgressIndicator(progress = { if (upload.done) 1f else fraction }, modifier = Modifier.fillMaxWidth())
             Text(
                 when {
-                    upload.done -> "Photo uploaded (${kb(proof.photo.length())})"
+                    upload.done -> "Photo uploaded (${kb(proof.photoBytes)})"
                     upload.state == "running" -> "Uploading ${kb(upload.sent)} of ${kb(upload.total)}" + if (upload.attempt > 1) ", attempt ${upload.attempt}" else ""
                     else -> "Waiting for signal to upload, attempt ${upload.attempt + 1}"
                 },

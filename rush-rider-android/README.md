@@ -24,7 +24,7 @@ What Measure records:
 | --- | --- |
 | Automatic | Crashes, ANRs, app launches, HTTP requests (OkHttp, instrumented by the Measure Gradle plugin), screen views (Navigation), network changes, memory usage, and the network type and generation on every event and span |
 | Spans | `delivery.handover` (from arriving at the customer to delivered) with `proof.prepare`; `proof.upload` for each attempt, with the photo size and attempt number |
-| Events | `proof_upload_failed`, `proof_uploaded`, `delivery_completed` (proof uploaded or pending), `location_gap`, and `app_killed` |
+| Events | `proof_upload_failed`, `proof_uploaded`, `delivery_completed` (proof uploaded or pending), `location_gap`, `tracking_stopped`, and `app_killed` |
 | Exit reasons | Measure reports ANRs and native crashes from Android's exit records. `app_killed` adds the low-memory and other kills Measure doesn't report, with the process's memory and importance |
 | Bug reports | Shake the phone, or **Profile → Report a problem**. The current order ID goes with the report |
 

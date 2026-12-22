@@ -4,6 +4,7 @@ import android.Manifest
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -27,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -83,14 +85,15 @@ fun RiderNav(vm: RiderViewModel) {
     val nav = rememberNavController()
     val route = nav.currentBackStackEntryAsState().value?.destination?.route ?: "shift"
     val snackbar = remember { SnackbarHostState() }
-    val activity = androidx.compose.ui.platform.LocalContext.current as MainActivity
-    var photoFile by remember { mutableStateOf<File?>(null) }
+    val activity = LocalActivity.current as MainActivity
+    // Saved, because Android may kill the app while the camera is open.
+    var photoPath by rememberSaveable { mutableStateOf<String?>(null) }
 
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
-        if (granted[Manifest.permission.ACCESS_FINE_LOCATION] == true) vm.setOnline(true)
+        if (granted[Manifest.permission.ACCESS_FINE_LOCATION] == true) vm.setOnline(true) else vm.preciseLocationNeeded()
     }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
-        val file = photoFile
+        val file = photoPath?.let(::File)
         if (saved && file != null && file.length() > 0) vm.onPhotoTaken(file)
     }
 
@@ -122,7 +125,9 @@ fun RiderNav(vm: RiderViewModel) {
                     state = state,
                     onToggleOnline = { online ->
                         if (!online) vm.setOnline(false) else permissions.launch(buildList {
+                            // Android ignores a request for precise location alone.
                             add(Manifest.permission.ACCESS_FINE_LOCATION)
+                            add(Manifest.permission.ACCESS_COARSE_LOCATION)
                             if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
                         }.toTypedArray())
                     },
@@ -144,7 +149,7 @@ fun RiderNav(vm: RiderViewModel) {
                     showSamplePhoto = BuildConfig.DEBUG,
                     onTakePhoto = {
                         val order = state.order ?: return@ProofScreen
-                        val file = File(activity.cacheDir, "proof-${order.id}.jpg").also { photoFile = it }
+                        val file = File(activity.cacheDir, "proof-${order.id}.jpg").also { photoPath = it.path }
                         camera.launch(FileProvider.getUriForFile(activity, "${activity.packageName}.files", file))
                     },
                     onSamplePhoto = vm::useSamplePhoto,

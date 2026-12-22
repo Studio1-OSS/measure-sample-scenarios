@@ -14,9 +14,11 @@ import dev.rushdemo.rider.RiderApp
 import dev.rushdemo.rider.telemetry.Telemetry
 import dev.rushdemo.rider.telemetry.Telemetry.failed
 import dev.rushdemo.rider.telemetry.Telemetry.ok
+import dev.rushdemo.rider.telemetry.Telemetry.stopped
 import dev.rushdemo.rider.telemetry.errorCategory
 import java.io.File
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 
 /**
  * Uploads a proof photo in the background, until it gets through.
@@ -38,15 +40,21 @@ class ProofUploadWorker(context: Context, params: WorkerParameters) : CoroutineW
         val started = System.currentTimeMillis()
         val span = Telemetry.span("proof.upload", attributes = mapOf("order_id" to orderId, "photo_kb" to photo.length() / 1024, "attempt" to attempt))
         var sentBytes = 0L
+        val photoKb = photo.length() / 1024
         return try {
             api.uploadProof(orderId, photo, Telemetry.traceHeaders(span)) { sent, total ->
                 sentBytes = sent
                 setProgressAsync(workDataOf(SENT to sent, TOTAL to total))
             }
             span.ok()
-            Telemetry.event("proof_uploaded", mapOf("order_id" to orderId, "attempts" to attempt, "photo_kb" to photo.length() / 1024))
+            Telemetry.event("proof_uploaded", mapOf("order_id" to orderId, "attempts" to attempt, "photo_kb" to photoKb))
             photo.delete()
             Result.success()
+        } catch (e: CancellationException) {
+            // WorkManager stopped the job, for example because the network
+            // went away. It runs again later, so it isn't a failed upload.
+            span.stopped()
+            throw e
         } catch (e: Exception) {
             val category = errorCategory(e)
             span.failed(mapOf("error_category" to category, "sent_kb" to sentBytes / 1024))
@@ -54,7 +62,7 @@ class ProofUploadWorker(context: Context, params: WorkerParameters) : CoroutineW
                 "order_id" to orderId,
                 "error_category" to category,
                 "attempt" to attempt,
-                "photo_kb" to photo.length() / 1024,
+                "photo_kb" to photoKb,
                 "sent_kb" to sentBytes / 1024,
                 "seconds" to (System.currentTimeMillis() - started) / 1000,
             ))

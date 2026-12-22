@@ -44,11 +44,23 @@ class LocationService : LifecycleService() {
 
     override fun onCreate() {
         super.onCreate()
+        // After a kill, Android restarts this service without the app. The
+        // rider may have taken the permission away since, or Android may not
+        // allow a location service to start from the background. Neither is
+        // worth a crash: say so and stop. The app starts the service again
+        // when the rider opens it.
+        if (!canTrack(this)) return giveUp("no_permission")
         ensureChannel(this)
-        ServiceCompat.startForeground(
-            this, NOTIFICATION_ID, notification(this),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION,
-        )
+        try {
+            ServiceCompat.startForeground(
+                this, NOTIFICATION_ID, notification(this),
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION,
+            )
+        } catch (e: SecurityException) {
+            return giveUp("start_not_allowed")
+        } catch (e: IllegalStateException) { // ForegroundServiceStartNotAllowedException
+            return giveUp("start_not_allowed")
+        }
         requestUpdates()
         lifecycleScope.launch {
             while (isActive) {
@@ -58,16 +70,19 @@ class LocationService : LifecycleService() {
         }
     }
 
-    @SuppressLint("MissingPermission")
+    private fun giveUp(reason: String) {
+        Telemetry.event("tracking_stopped", mapOf("reason" to reason))
+        stopSelf()
+    }
+
+    @SuppressLint("MissingPermission") // checked in onCreate
     private fun requestUpdates() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            stopSelf()
-            return
-        }
         val lm = getSystemService(LocationManager::class.java)
         for (provider in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
             if (lm.isProviderEnabled(provider)) {
-                lm.requestLocationUpdates(provider, 10_000L, 15f, listener, Looper.getMainLooper())
+                // No minimum distance. With one, a rider waiting at a
+                // restaurant gets no fixes, and that looks like a gap.
+                lm.requestLocationUpdates(provider, 10_000L, 0f, listener, Looper.getMainLooper())
             }
         }
     }
@@ -101,7 +116,13 @@ class LocationService : LifecycleService() {
         private const val CHANNEL = "shift"
         private const val NOTIFICATION_ID = 1
 
+        /** The map needs the precise location, not the approximate one. */
+        fun canTrack(context: Context): Boolean =
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+        /** Call while the app is on screen. */
         fun start(context: Context) {
+            if (!canTrack(context)) return
             ContextCompat.startForegroundService(context, Intent(context, LocationService::class.java))
         }
 
@@ -146,6 +167,11 @@ class Shift(context: Context) {
     var lastFixAt: Long
         get() = prefs.getLong("last_fix_at", 0)
         set(value) = prefs.edit().putLong("last_fix_at", value).apply()
+
+    /** When the rider reached the current customer, or 0. */
+    var handoverStartedAt: Long
+        get() = prefs.getLong("handover_started_at", 0)
+        set(value) = prefs.edit().putLong("handover_started_at", value).apply()
 
     var simulateWeakSignal: Boolean
         get() = prefs.getBoolean("simulate_weak_signal", false)

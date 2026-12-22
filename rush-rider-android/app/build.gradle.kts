@@ -24,7 +24,9 @@ android {
     defaultConfig {
         applicationId = "dev.rushdemo.rider"
         minSdk = 26
-        targetSdk = 37
+        // 36 on purpose. Apps that target 37 need the local network permission
+        // to reach the demo server on your computer's LAN address.
+        targetSdk = 36
         versionCode = 2
         versionName = "1.1.0"
         manifestPlaceholders["measureApiKey"] = setting("MEASURE_API_KEY")

@@ -26,14 +26,19 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import sh.measure.android.tracing.Span
 
 data class ProofUi(
     val photo: File? = null,
+    /** Kept here because the file is deleted once it has uploaded. */
+    val photoBytes: Long = 0,
     val preview: Bitmap? = null,
     val preparing: Boolean = false,
     val error: String? = null,
@@ -70,11 +75,14 @@ class RiderViewModel(app: Application) : AndroidViewModel(app) {
 
     private var offers: Job? = null
     private var handover: Span? = null
-    private var handoverStartedAt = 0L
 
     init {
         refresh()
-        if (shift.online) watchForOrders()
+        if (shift.online) {
+            // Still on shift after the app was killed: carry on tracking.
+            LocationService.start(app)
+            watchForOrders()
+        }
     }
 
     fun refresh() = viewModelScope.launch {
@@ -126,7 +134,7 @@ class RiderViewModel(app: Application) : AndroidViewModel(app) {
         if (next == Step.Delivered) return@launch
         runCatching { api.updateStatus(order.id, next) }.onSuccess { o ->
             if (next == Step.AtCustomer) {
-                handoverStartedAt = System.currentTimeMillis()
+                shift.handoverStartedAt = System.currentTimeMillis()
                 handover = Telemetry.span("delivery.handover", attributes = mapOf("order_id" to o.id))
             }
             _state.update { it.copy(order = o, step = next) }
@@ -149,7 +157,13 @@ class RiderViewModel(app: Application) : AndroidViewModel(app) {
      * small version, and hand it to the background uploader.
      */
     fun onPhotoTaken(photo: File) = viewModelScope.launch {
-        val order = _state.value.order ?: return@launch
+        // Android may have killed the app while the camera was open. Then the
+        // order is still loading when the photo arrives, so wait for it.
+        val order = withTimeoutOrNull(15_000) { state.mapNotNull { it.order }.first() }
+        if (order == null) {
+            _state.update { it.copy(message = "Couldn't load the order for that photo. Take it again.") }
+            return@launch
+        }
         _state.update { it.copy(proof = ProofUi(preparing = true)) }
         val prepare = Telemetry.span("proof.prepare", handover)
         try {
@@ -163,8 +177,8 @@ class RiderViewModel(app: Application) : AndroidViewModel(app) {
                 "width" to prepared.width, "height" to prepared.height,
                 "original_kb" to prepared.originalKb, "photo_kb" to prepared.kb,
             ))
+            _state.update { it.copy(proof = ProofUi(photo = prepared.file, photoBytes = prepared.file.length(), preview = preview)) }
             ProofUploadWorker.enqueue(getApplication(), order.id, prepared.file)
-            _state.update { it.copy(proof = ProofUi(photo = prepared.file, preview = preview)) }
         } catch (e: Exception) {
             prepare.failed(mapOf("error_category" to errorCategory(e)))
             Telemetry.error(e, mapOf("step" to "proof_prepare"))
@@ -184,12 +198,13 @@ class RiderViewModel(app: Application) : AndroidViewModel(app) {
         val proof = if (uploaded) "uploaded" else "pending"
         runCatching { api.updateStatus(order.id, Step.Delivered, proofPending = !uploaded) }.onSuccess {
             handover?.ok(mapOf("proof" to proof))
-            Telemetry.event("delivery_completed", mapOf(
-                "order_id" to order.id,
-                "proof" to proof,
-                "handover_seconds" to (System.currentTimeMillis() - handoverStartedAt) / 1000,
-            ))
+            Telemetry.event("delivery_completed", buildMap {
+                put("order_id", order.id)
+                put("proof", proof)
+                handoverSeconds(shift.handoverStartedAt)?.let { put("handover_seconds", it) }
+            })
             handover = null
+            shift.handoverStartedAt = 0
             _state.update { it.copy(order = null, step = Step.Accepted, proof = ProofUi(), message = "Delivered. Nice one!") }
             refresh()
             watchForOrders()
@@ -203,5 +218,12 @@ class RiderViewModel(app: Application) : AndroidViewModel(app) {
 
     val simulateWeakSignal: Boolean get() = shift.simulateWeakSignal
 
+    fun preciseLocationNeeded() =
+        _state.update { it.copy(message = "Allow precise location to go online. Customers follow you on the map.") }
+
     fun dismissMessage() = _state.update { it.copy(message = null) }
 }
+
+/** How long the rider was with the customer, or null if we don't know when they arrived. */
+fun handoverSeconds(startedAt: Long, now: Long = System.currentTimeMillis()): Long? =
+    if (startedAt in 1..now) (now - startedAt) / 1000 else null

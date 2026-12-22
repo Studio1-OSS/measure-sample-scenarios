@@ -47,6 +47,12 @@ object Telemetry {
         end()
     }
 
+    /** Ended early, and neither succeeded nor failed. */
+    fun Span.stopped() {
+        setAttributes(mapOf("stopped" to true).toMeasure())
+        end()
+    }
+
     fun Map<String, Any>.toMeasure(): Map<String, AttributeValue> = mapValues { (_, v) ->
         when (v) {
             is String -> StringAttr(v)

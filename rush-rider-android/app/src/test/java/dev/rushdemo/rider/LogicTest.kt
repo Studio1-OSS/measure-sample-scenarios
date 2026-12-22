@@ -8,6 +8,7 @@ import dev.rushdemo.rider.data.formatRupees
 import dev.rushdemo.rider.location.LocationGaps
 import dev.rushdemo.rider.telemetry.ExitReasons
 import dev.rushdemo.rider.telemetry.errorCategory
+import dev.rushdemo.rider.ui.handoverSeconds
 import java.io.IOException
 import java.net.SocketTimeoutException
 import org.junit.Assert.assertEquals
@@ -73,6 +74,12 @@ class SmallThingsTest {
     @Test fun steps() {
         assertEquals(Step.AtCustomer, Step.of("picked_up").next)
         assertEquals(Step.Accepted, Step.of("unknown"))
+    }
+
+    @Test fun `handover time is left out when the arrival time is unknown`() {
+        assertEquals(90L, handoverSeconds(startedAt = 10_000, now = 100_000))
+        assertNull(handoverSeconds(startedAt = 0, now = 100_000))
+        assertNull(handoverSeconds(startedAt = 200_000, now = 100_000)) // the clock was changed
     }
 
     @Test fun `error categories`() {
