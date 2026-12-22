@@ -93,7 +93,13 @@ jobs:
           script: bash main/.github/scripts/rider-demo.sh ${{ matrix.version }} app/rush-rider-android/app/build/outputs/apk/debug/app-debug.apk
       - name: Demo server log
         if: always()
-        run: tail -n 200 server.log
+        run: |
+          echo "requests, average ms, longest ms, request"
+          awk '$4 ~ /ms$/ { ms=$4+0; k=$1" "$2" "$3; gsub(/[0-9]+\.(ts|m4s)/, "N", k); n[k]++; t[k]+=ms; if (ms>m[k]) m[k]=ms }
+               END { for (k in n) printf "%d, %d, %d, %s\n", n[k], t[k]/n[k], m[k], k }' server.log | sort -rn
+          echo "::group::Last 200 requests"
+          tail -n 200 server.log
+          echo "::endgroup::"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -177,7 +183,13 @@ jobs:
           script: bash main/.github/scripts/boundary-demo.sh ${{ matrix.version }} app/boundary-live-stream-rn/android/app/build/outputs/apk/release/app-release.apk
       - name: Demo server log
         if: always()
-        run: tail -n 200 server.log
+        run: |
+          echo "requests, average ms, longest ms, request"
+          awk '$4 ~ /ms$/ { ms=$4+0; k=$1" "$2" "$3; gsub(/[0-9]+\.(ts|m4s)/, "N", k); n[k]++; t[k]+=ms; if (ms>m[k]) m[k]=ms }
+               END { for (k in n) printf "%d, %d, %d, %s\n", n[k], t[k]/n[k], m[k], k }' server.log | sort -rn
+          echo "::group::Last 200 requests"
+          tail -n 200 server.log
+          echo "::endgroup::"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -19,6 +19,7 @@ must_tap "Watch live" 60
 for i in 1 2 3 4 5 6; do
   sleep 30
   shot "$VERSION-02-watching-$i"
+  log "what is on screen: $(on_screen)"
 done
 tap "Scorecard" 10 && sleep 5 && shot "$VERSION-03-scorecard"
 tap "Win chance" 10 && sleep 5 && shot "$VERSION-04-win-chance"
