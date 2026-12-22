@@ -59,6 +59,8 @@ npm install
    npx expo run:android
    ```
 
+The keys are written into the native projects when Expo generates them. If you add or change keys after the first build, run `npx expo prebuild --clean` and build again. Without a key the app still runs, but Measure doesn't start.
+
 The Android emulator reaches the server on `10.0.2.2`. On a phone, set `EXPO_PUBLIC_BOUNDARY_API` in `.env.local` to your computer's LAN address.
 
 To see the bug, run `git checkout boundary/v1.0.0`, build, open **Watch live** and wait for the 18th over.

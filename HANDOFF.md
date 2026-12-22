@@ -29,7 +29,7 @@ Each project's versions are git tags, such as `rider/v1.0.0` (the bug) and `ride
 
 | App | Checked | Not checked yet |
 | --- | --- | --- |
-| Boundary | Tests, type check, the network simulator, and the app in a browser (without video, which the web build doesn't play) | The Android release build, and a phone or emulator |
+| Boundary | Tests, type check, the network simulator, an Android release build (x86_64, without real Measure keys), and the app in a browser (without video, which the web build doesn't play) | On a phone or emulator, and any iOS build |
 | Settle | The `SettleKit` package and its tests, on Linux, including a whole payment against the mock gateway | The iOS app itself has never been built |
 | Rush Rider | Tests, Android lint, a debug build, and photo uploads against the mock server | On a phone or emulator |
 | Rush | Tests and `flutter analyze` | On a phone or emulator |
