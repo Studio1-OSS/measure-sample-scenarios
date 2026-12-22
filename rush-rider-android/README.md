@@ -79,4 +79,4 @@ RIDER_SERVER=http://localhost:8795 ./gradlew testDebugUnitTest
 - `.../telemetry/`: span and event helpers, and `ExitReasons`.
 - `server/rider_server.mjs`: the mock rider backend, with a weak-signal mode.
 
-The screenshots are rendered from the app's Compose screens in Robolectric. The app hasn't been run on a device or emulator for this sample.
+The screenshots are rendered from the app's Compose screens in Robolectric. The app has been run on an Android emulator, with the **Android demos** workflow, but not on a real phone.
