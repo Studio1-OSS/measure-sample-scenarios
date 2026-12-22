@@ -6,6 +6,7 @@ set -u
 VERSION=$1
 APK=$2
 PKG=dev.boundarydemo.live
+APP_NAME="Boundary"
 . "$(dirname "$0")/ui.sh"
 
 adb logcat -c

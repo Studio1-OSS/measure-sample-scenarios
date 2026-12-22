@@ -13,16 +13,17 @@ dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb exec-o
 find() { dump | python3 "$HERE/ui_find.py" "$1"; }
 
 # dismiss_anr: the emulator is slow, so Android sometimes says an app "isn't
-# responding", over whatever is on screen. Logs which app it was and taps
-# "Wait". It may be the sample itself, so the log line matters.
+# responding", over whatever is on screen. Logs which app it was. Closes other
+# apps, because their pop-up comes back; waits for the sample ($APP_NAME).
 dismiss_anr() {
-  local xml pos title
+  local xml pos title button="Close app"
   xml=$(dump)
   title=$(printf '%s' "$xml" | grep -oE 'text="[^"]*t responding"' | head -1 | cut -d'"' -f2)
   [ -n "$title" ] || return 1
-  pos=$(printf '%s' "$xml" | python3 "$HERE/ui_find.py" "Wait") || return 1
+  case "$title" in "${APP_NAME:?}"*) button="Wait" ;; esac
+  pos=$(printf '%s' "$xml" | python3 "$HERE/ui_find.py" "$button") || return 1
   adb shell input tap $pos
-  log "dismissed: $title"
+  log "dismissed ($button): $title"
 }
 
 # wait_for TEXT [SECONDS]: waits until TEXT is on screen.
@@ -50,23 +51,19 @@ on_screen() {
 die() { shot "failed"; log "FAILED: $*"; echo "::error::$*"; summary; exit 1; }
 
 # must_tap TEXT [SECONDS]: tap, or fail the job.
-must_tap() { tap "$@" || die "couldn't tap \"$1\""; }
-
-# summary: crashes and Measure's own lines from the device log.
-summary() {
-  echo "::group::Device log: crashes, kills and Measure"
-  grep -E "E AndroidRuntime|ANR in|Process ${PKG:-} .*has died| [EWI] Measure" "$SHOTS/logcat.txt" | tail -80
-  echo "::endgroup::"
-}
-
-# tap TEXT [SECONDS]: waits for TEXT, then taps its centre.
-tap() {
-  local text=$1 timeout=${2:-30} pos
-  wait_for "$text" "$timeout" || return 1
-  pos=$(find "$text") || { wait_for "$text" 10 && pos=$(find "$text"); } || return 1
-  adb shell input tap $pos
-  log "tapped: $text"
-  sleep 1
+must_tap() {
+  local text=$1 timeout=${2:-30} pos try
+  for try in 1 2 3; do
+    wait_for "$text" "$timeout" || return 1
+    # A pop-up can appear in between, so look again if it's gone.
+    if pos=$(find "$text"); then
+      adb shell input tap $pos
+      log "tapped: $text"
+      sleep 1
+      return 0
+    fi
+  done
+  return 1
 }
 
 # shot NAME: saves a screenshot.

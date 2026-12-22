@@ -8,6 +8,7 @@ set -u
 VERSION=$1
 APK=$2
 PKG=dev.rushdemo.rider
+APP_NAME="Rush Rider"
 . "$(dirname "$0")/ui.sh"
 
 # Needed for the kill further down. It restarts adbd, which would end a

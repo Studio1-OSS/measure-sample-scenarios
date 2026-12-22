@@ -27,6 +27,7 @@ const SPIKE_FROM_OVER = Number(process.env.SPIKE_FROM_OVER ?? 17);
 const SPIKE = process.env.SPIKE ?? 'auto'; // auto | always | never
 const NORMAL_KBPS = Number(process.env.NORMAL_KBPS ?? 8000);
 const SPIKE_KBPS = Number(process.env.SPIKE_KBPS ?? 1600);
+const LOG_VIDEO = process.env.LOG_VIDEO === '1'; // also log playlist and segment requests
 const SEGMENT_SECONDS = 2;
 const WINDOW = 6; // segments in the live playlist
 
@@ -258,7 +259,7 @@ createServer(async (req, res) => {
     if (!res.headersSent) res.writeHead(500, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ error: String(err) }));
   }
-  if (!path.endsWith('.ts') && !path.endsWith('.m3u8')) {
+  if (LOG_VIDEO || (!path.endsWith('.ts') && !path.endsWith('.m3u8'))) {
     console.log(`${req.method} ${path} ${res.statusCode} ${Date.now() - started}ms client=${client} traceparent=${req.headers.traceparent ?? '-'}`);
   }
 }).listen(PORT, () => {

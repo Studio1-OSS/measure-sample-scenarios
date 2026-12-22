@@ -96,8 +96,10 @@ jobs:
         if: always()
         run: |
           echo "requests, average ms, longest ms, request"
-          awk '$4 ~ /ms$/ { ms=$4+0; k=$1" "$2" "$3; gsub(/[0-9]+\.(ts|m4s)/, "N", k); n[k]++; t[k]+=ms; if (ms>m[k]) m[k]=ms }
-               END { for (k in n) printf "%d, %d, %d, %s\n", n[k], t[k]/n[k], m[k], k }' server.log | sort -rn
+          awk '$4 ~ /ms$/ { ms=$4+0; k=$1" "$2" "$3; gsub(/seg-[0-9]+/, "seg-N", k); n[k]++; t[k]+=ms; if (ms>m[k]) m[k]=ms
+                 if ($2 ~ /\.ts$/ && ms>2000) late++ }
+               END { for (k in n) printf "%d, %d, %d, %s\n", n[k], t[k]/n[k], m[k], k
+                     if (n["GET /hls/final-2026/seg-N.ts 200"]) printf "%d, 0, 0, video segments took longer to arrive than their 2 seconds of video\n", late }' server.log | sort -rn
           echo "::group::Last 200 requests"
           tail -n 200 server.log
           echo "::endgroup::"
@@ -162,8 +164,10 @@ jobs:
           npx expo prebuild --platform android --no-install
           cd android && ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=x86_64
       - name: Start the server in the traffic spike
-        working-directory: app/boundary-live-stream-rn
-        run: SPIKE=always nohup node server/boundary_server.mjs > ${{ github.workspace }}/server.log 2>&1 &
+        # The server from main, so both versions of the app get the same one.
+        run: |
+          cp -r app/boundary-live-stream-rn/server/stream main/boundary-live-stream-rn/server/
+          LOG_VIDEO=1 SPIKE=always nohup node main/boundary-live-stream-rn/server/boundary_server.mjs > ${{ github.workspace }}/server.log 2>&1 &
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -187,8 +191,10 @@ jobs:
         if: always()
         run: |
           echo "requests, average ms, longest ms, request"
-          awk '$4 ~ /ms$/ { ms=$4+0; k=$1" "$2" "$3; gsub(/[0-9]+\.(ts|m4s)/, "N", k); n[k]++; t[k]+=ms; if (ms>m[k]) m[k]=ms }
-               END { for (k in n) printf "%d, %d, %d, %s\n", n[k], t[k]/n[k], m[k], k }' server.log | sort -rn
+          awk '$4 ~ /ms$/ { ms=$4+0; k=$1" "$2" "$3; gsub(/seg-[0-9]+/, "seg-N", k); n[k]++; t[k]+=ms; if (ms>m[k]) m[k]=ms
+                 if ($2 ~ /\.ts$/ && ms>2000) late++ }
+               END { for (k in n) printf "%d, %d, %d, %s\n", n[k], t[k]/n[k], m[k], k
+                     if (n["GET /hls/final-2026/seg-N.ts 200"]) printf "%d, 0, 0, video segments took longer to arrive than their 2 seconds of video\n", late }' server.log | sort -rn
           echo "::group::Last 200 requests"
           tail -n 200 server.log
           echo "::endgroup::"
