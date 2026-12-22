@@ -56,7 +56,7 @@ Here is everywhere personal data can leak from a mobile app into a monitoring to
 
 | Where it leaks | Measure, by default | What Settle adds |
 | --- | --- | --- |
-| Screenshots with crashes and bug reports | Masked on the phone before upload. The default level masks all text, inputs, images and video | Sets the level explicitly, so a dashboard change is a deliberate act |
+| Screenshots | Masked on the phone before upload. The default level masks all text, inputs, images and video. In iOS SDK 0.19.1 a native crash comes without one, so they only appear in bug reports | Spells the level out in code, so a reviewer can see it |
 | Layout snapshots | View types and accessibility identifiers only, never text | No personal data in accessibility identifiers |
 | Tap events | Up to 32 characters of a tapped view's text, unless an `msrMask()` covers it. Input fields are never read | `msrMask()` on tappable views that show amounts |
 | HTTP | URL, method, status and timing. Bodies only for URLs you opt in | Opts in nothing. URLs carry IDs, never names or numbers |
@@ -143,7 +143,7 @@ attributes: [
 ]
 ```
 
-An identifier is lowercase letters, digits and a few separators, at most 64 characters. A name, an address or a sentence can't pass. Every value is also scanned for personal data, so even an allowed key can't carry a phone number. Anything that fails is dropped before it reaches the SDK, and reported. Debug builds stop on it, so the fix is to add the attribute to the policy, where a reviewer sees it.
+An identifier is lowercase letters, digits and a few separators, at most 64 characters. A sentence, an address or `Aarav Mehta` can't pass. A lowercase `aarav` could, so the rule is only for IDs and codes that Settle or its gateway makes, never for something a person typed. Every value is also scanned for personal data, so even an allowed key can't carry a phone number. Anything that fails is dropped before it reaches the SDK, and reported. Debug builds stop on it, so the fix is to add the attribute to the policy, where a reviewer sees it.
 
 The list does double duty: it's the honest answer to "what do you collect?" in a DPDP review, and the Privacy screen shows it to customers.
 
@@ -153,7 +153,7 @@ The list does double duty: it's the honest answer to "what do you collect?" in a
 
 Its first version flagged two things that weren't personal data, and the tests caught both. A traceparent's hex digits contained `7169203331`, which looks like a mobile number. And a millisecond timestamp, `1797000000000`, happens to pass the Luhn check. Numbers now have to stand alone, not inside a hex string, and card numbers have to start with a real network prefix.
 
-A detector can't find a name or an address, though. That's why the allowlist, not the detector, is the main defence: an `identifier` value can't hold a name in the first place.
+A detector can't find a name or an address, though. That's why the allowlist, not the detector, is the main defence. Every value is a number, a yes or no, a word from a fixed list, or an ID that Settle makes itself, so there's no attribute a name belongs in.
 
 ### 4. Errors as categories
 
@@ -183,7 +183,7 @@ override func tearDown() async throws {
 }
 ```
 
-One test runs a whole payment against the gateway, whose account and error responses contain the customer's name, email and phone number. Another checks that every span, event and screen name in the app's code is in the policy, and that no file calls the Measure SDK directly except the wrapper. A new telemetry call that skips the review fails the build.
+One test runs a whole payment against the gateway, whose account and error responses contain the customer's name, email and phone number. Another checks that every span, event and screen name in the app's code is in the policy, and that only the few files that wrap or set up the Measure SDK call its tracking functions. A new telemetry call that skips the review fails the tests.
 
 ## Is that enough to debug? A real incident
 

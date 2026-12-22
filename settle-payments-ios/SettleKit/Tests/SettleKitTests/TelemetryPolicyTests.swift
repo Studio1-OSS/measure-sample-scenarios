@@ -20,6 +20,13 @@ final class TelemetryPolicyTests: XCTestCase {
         XCTAssertEqual(policy.check("polls", .string("5")), .invalidValue(key: "polls"))
     }
 
+    func testIdentifiersAreAsciiOnly() {
+        XCTAssertTrue(TelemetryPolicy.isIdentifier("bill_2026-12:a.b"))
+        for bad in ["", "Aarav", "aarav mehta", "jose\u{301}", "josé", "आरव", "a\n", String(repeating: "a", count: 65)] {
+            XCTAssertFalse(TelemetryPolicy.isIdentifier(bad), bad)
+        }
+    }
+
     func testRefusesPersonalDataEvenInAllowedKeys() {
         XCTAssertEqual(policy.check("payment_id", .string("aarav@okunity")), .personalData(key: "payment_id", kind: .upiId))
         XCTAssertEqual(policy.check("gateway_code", .string("9820041736")), .personalData(key: "gateway_code", kind: .mobile))

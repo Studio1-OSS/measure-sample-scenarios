@@ -12,6 +12,8 @@ import Foundation
 public struct TelemetryPolicy: Sendable {
     public enum Rule: Sendable, Equatable {
         /// Lowercase letters, digits and `_ . : -`, at most 64 characters, like `pay_27b9ddbd`.
+        /// A name in lowercase fits too, so use this only for IDs and codes
+        /// that Settle or its gateway makes, never for something a person typed.
         case identifier
         case oneOf(Set<String>)
         case int(ClosedRange<Int>)
@@ -46,8 +48,15 @@ public struct TelemetryPolicy: Sendable {
     }
 
     static func isIdentifier(_ s: String) -> Bool {
-        guard (1...64).contains(s.count) else { return false }
-        return s.allSatisfy { ("a"..."z").contains($0) || ("0"..."9").contains($0) || "_.:-".contains($0) }
+        // Bytes, not Characters: a Character range like "a"..."z" also
+        // contains letters with combining accents.
+        let bytes = s.utf8
+        guard (1...64).contains(bytes.count) else { return false }
+        return bytes.allSatisfy { byte in
+            (UInt8(ascii: "a")...UInt8(ascii: "z")).contains(byte)
+                || (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(byte)
+                || "_.:-".utf8.contains(byte)
+        }
     }
 }
 
