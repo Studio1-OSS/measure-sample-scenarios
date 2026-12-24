@@ -226,4 +226,4 @@ RIDER_SERVER=http://localhost:8795 ./gradlew testDebugUnitTest
 - **Report the failures your SDK can't see.** Measure catches ANRs and crashes. A low-memory kill is silent, and for an app that must run all shift, it's the one that costs the most. Android's exit records tell you; send them.
 - **Never make a worker wait for the network.** Queue the work, let it retry in the background, and let the rider move on.
 
-Measure.sh is open source and you can [host it yourself](https://measure.sh/docs/hosting). Start with the [Android SDK docs](https://measure.sh/docs/getting-started/android) or the [GitHub repo](https://github.com/measure-sh/measure). The code for this post is in [measure-samples](https://github.com/shivaylamba/measure-samples/tree/main/rush-rider-android).
+Measure.sh is open source and you can [host it yourself](https://measure.sh/docs/hosting). Start with the [Android SDK docs](https://measure.sh/docs/getting-started/android) or the [GitHub repo](https://github.com/measure-sh/measure). The code for this post is in [measure-sample-scenarios](https://github.com/Studio1-OSS/measure-sample-scenarios/tree/main/rush-rider-android).

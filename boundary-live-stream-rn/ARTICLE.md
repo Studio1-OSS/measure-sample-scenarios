@@ -252,4 +252,4 @@ In Measure, filter by `expo_update_id` and compare:
 - **Watch the JavaScript thread.** A frozen UI with a healthy main thread is invisible to ANR and hang detection. A 100 ms timer finds it.
 - **Ship JavaScript fixes over the air, and let Measure tell the builds apart.** The Expo update ID and the patch ID come with every event, and the patch's source map makes its crashes readable.
 
-Measure.sh is open source and you can host it yourself. Start with the [docs](https://measure.sh/docs) or the [GitHub repo](https://github.com/measure-sh/measure). The code for this post is in [measure-samples](https://github.com/shivaylamba/measure-samples/tree/main/boundary-live-stream-rn).
+Measure.sh is open source and you can host it yourself. Start with the [docs](https://measure.sh/docs) or the [GitHub repo](https://github.com/measure-sh/measure). The code for this post is in [measure-sample-scenarios](https://github.com/Studio1-OSS/measure-sample-scenarios/tree/main/boundary-live-stream-rn).

@@ -269,4 +269,4 @@ The quote endpoint is now the slowest part of checkout. That's a backend problem
 - **Time-dependent bugs hide in tests.** Pin the clock to the edges: 23:59, 00:01, the last slot before closing. An injectable clock makes those tests possible.
 - **Trace the screens that make money.** The error got us into the session. The `checkout.load` trace showed the slow requests that were there all along.
 
-Measure.sh is open source and you can host it yourself. Start with the [Flutter SDK docs](https://measure.sh/docs/getting-started/flutter) or the [GitHub repo](https://github.com/measure-sh/measure). The code for this post is in [measure-samples](https://github.com/shivaylamba/measure-samples/tree/main/rush-nye-flutter).
+Measure.sh is open source and you can host it yourself. Start with the [Flutter SDK docs](https://measure.sh/docs/getting-started/flutter) or the [GitHub repo](https://github.com/measure-sh/measure). The code for this post is in [measure-sample-scenarios](https://github.com/Studio1-OSS/measure-sample-scenarios/tree/main/rush-nye-flutter).

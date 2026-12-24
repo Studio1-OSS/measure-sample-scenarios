@@ -243,4 +243,4 @@ Not one of the signals that found this bug needed a name, a number or an amount.
 - **Put the privacy check in CI.** A test that fails on a phone number in telemetry is worth more than a policy document nobody reads before a hotfix.
 - **Minimised telemetry still finds real bugs.** What the customer was told, what the server knew, and how long each step took is enough.
 
-Measure.sh is open source and you can [host it yourself](https://measure.sh/docs/hosting). Start with the [docs](https://measure.sh/docs) or the [GitHub repo](https://github.com/measure-sh/measure). The code for this post is in [measure-samples](https://github.com/shivaylamba/measure-samples/tree/main/settle-payments-ios).
+Measure.sh is open source and you can [host it yourself](https://measure.sh/docs/hosting). Start with the [docs](https://measure.sh/docs) or the [GitHub repo](https://github.com/measure-sh/measure). The code for this post is in [measure-sample-scenarios](https://github.com/Studio1-OSS/measure-sample-scenarios/tree/main/settle-payments-ios).
