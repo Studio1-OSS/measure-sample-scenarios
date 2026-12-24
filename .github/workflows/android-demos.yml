@@ -1,0 +1,227 @@
+# Runs the Android samples on an emulator and replays each bug, so Measure
+# gets real sessions from the version with the bug and the version with the
+# fix. Start it from the Actions tab: "Android demos" -> Run workflow.
+#
+# Needs two repository secrets, from an Android app in your Measure
+# dashboard: MEASURE_ANDROID_API_KEY and MEASURE_ANDROID_API_URL. Without
+# them the apps still build and run, but send nothing to Measure.
+# Both samples send to that one app. To keep them apart, create a second app
+# in Measure for Boundary and add its key as MEASURE_BOUNDARY_API_KEY.
+#
+# Each run uploads screenshots, the device log and the demo server's log as
+# an artifact. The APKs aren't uploaded, because they contain the API key.
+name: Android demos
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Which sample to run
+        type: choice
+        options: [all, rush-rider, boundary]
+        default: all
+
+permissions:
+  contents: read
+
+jobs:
+  rush-rider:
+    if: inputs.app == 'all' || inputs.app == 'rush-rider'
+    name: Rush Rider ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 1 # one after the other, so 1.0.0's sessions come first
+      matrix:
+        include:
+          - version: "1.0.0"
+            ref: b6c568c43e281f818212de5a15f03d075173e9d1 # rider/v1.0.0
+          - version: "1.1.0"
+            ref: 33a7a98f6e51a273f3b773efcfcb35a4daacb814 # rider/v1.1.0
+    env:
+      ORG_GRADLE_PROJECT_MEASURE_API_KEY: ${{ secrets.MEASURE_ANDROID_API_KEY }}
+      ORG_GRADLE_PROJECT_MEASURE_API_URL: ${{ secrets.MEASURE_ANDROID_API_URL }}
+    steps:
+      - name: Check the Measure secrets
+        env:
+          KEY: ${{ secrets.MEASURE_ANDROID_API_KEY }}
+          URL: ${{ secrets.MEASURE_ANDROID_API_URL }}
+        run: |
+          if [ -z "$KEY" ] || [ -z "$URL" ]; then
+            echo "::warning::MEASURE_ANDROID_API_KEY or MEASURE_ANDROID_API_URL isn't set, so nothing will be sent to Measure."
+            exit 0
+          fi
+          # Reads the SDK's config, which checks the key and stores nothing.
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 -H "Authorization: Bearer $KEY" "${URL%/}/config" || true)
+          case "$code" in
+            200|304) echo "Measure accepted the key (HTTP $code)." ;;
+            401|404) echo "::error::Measure refused the key or the URL (HTTP $code)."; exit 1 ;;
+            *) echo "::warning::Couldn't check the key with Measure (HTTP $code)." ;;
+          esac
+      - uses: actions/checkout@v4
+        with:
+          path: main
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          path: app
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Android SDK 37.2
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
+      - name: Build
+        working-directory: app/rush-rider-android
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Start the rider server on a weak signal
+        working-directory: app/rush-rider-android
+        run: NETWORK=basement nohup node server/rider_server.mjs > ${{ github.workspace }}/server.log 2>&1 &
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          SHOTS: ${{ github.workspace }}/shots
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6 # the default is a 320x640 screen, too small for the buttons
+          ram-size: 4096M
+          cores: 4
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash main/.github/scripts/rider-demo.sh ${{ matrix.version }} app/rush-rider-android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Demo server log
+        if: always()
+        run: |
+          echo "requests, average ms, longest ms, request"
+          awk '$4 ~ /ms$/ { ms=$4+0; k=$1" "$2" "$3; gsub(/seg-[0-9]+/, "seg-N", k); n[k]++; t[k]+=ms; if (ms>m[k]) m[k]=ms
+                 if ($2 ~ /\.ts$/ && ms>2000) late++ }
+               END { for (k in n) printf "%d, %d, %d, %s\n", n[k], t[k]/n[k], m[k], k
+                     if (n["GET /hls/final-2026/seg-N.ts 200"]) printf "%d, 0, 0, video segments took longer to arrive than their 2 seconds of video\n", late }' server.log | sort -rn
+          echo "::group::Last 200 requests"
+          tail -n 200 server.log
+          echo "::endgroup::"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rush-rider-${{ matrix.version }}
+          path: |
+            shots/
+            server.log
+
+  boundary:
+    if: inputs.app == 'all' || inputs.app == 'boundary'
+    name: Boundary ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - version: "1.0.0"
+            ref: 55f52583e6b3c2e1533886e7de61877d785eacbf # boundary/v1.0.0
+          - version: "ota-1"
+            ref: d77497351eb37ac5d52c62db35313eb20a18bf98 # boundary/ota-1
+    env:
+      MEASURE_ANDROID_API_KEY: ${{ secrets.MEASURE_BOUNDARY_API_KEY || secrets.MEASURE_ANDROID_API_KEY }}
+      MEASURE_ANDROID_API_URL: ${{ secrets.MEASURE_ANDROID_API_URL }}
+    steps:
+      - name: Check the Measure secrets
+        env:
+          KEY: ${{ secrets.MEASURE_BOUNDARY_API_KEY || secrets.MEASURE_ANDROID_API_KEY }}
+          URL: ${{ secrets.MEASURE_ANDROID_API_URL }}
+        run: |
+          if [ -z "$KEY" ] || [ -z "$URL" ]; then
+            echo "::warning::MEASURE_ANDROID_API_KEY or MEASURE_ANDROID_API_URL isn't set, so nothing will be sent to Measure."
+            exit 0
+          fi
+          # Reads the SDK's config, which checks the key and stores nothing.
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 -H "Authorization: Bearer $KEY" "${URL%/}/config" || true)
+          case "$code" in
+            200|304) echo "Measure accepted the key (HTTP $code)." ;;
+            401|404) echo "::error::Measure refused the key or the URL (HTTP $code)."; exit 1 ;;
+            *) echo "::warning::Couldn't check the key with Measure (HTTP $code)." ;;
+          esac
+      - uses: actions/checkout@v4
+        with:
+          path: main
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          path: app
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - name: Install and make the stream
+        working-directory: app/boundary-live-stream-rn
+        run: |
+          npm ci
+          npm run make-stream
+      - name: Build a release APK
+        working-directory: app/boundary-live-stream-rn
+        run: |
+          npx expo prebuild --platform android --no-install
+          cd android && ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=x86_64
+      - name: Start the server in the traffic spike
+        # The server from main, so both versions of the app get the same one.
+        run: |
+          cp -r app/boundary-live-stream-rn/server/stream main/boundary-live-stream-rn/server/
+          LOG_VIDEO=1 SPIKE=always nohup node main/boundary-live-stream-rn/server/boundary_server.mjs > ${{ github.workspace }}/server.log 2>&1 &
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          SHOTS: ${{ github.workspace }}/shots
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6 # the default is a 320x640 screen, too small for the buttons
+          ram-size: 4096M
+          cores: 4
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash main/.github/scripts/boundary-demo.sh ${{ matrix.version }} app/boundary-live-stream-rn/android/app/build/outputs/apk/release/app-release.apk
+      - name: Demo server log
+        if: always()
+        run: |
+          echo "requests, average ms, longest ms, request"
+          awk '$4 ~ /ms$/ { ms=$4+0; k=$1" "$2" "$3; gsub(/seg-[0-9]+/, "seg-N", k); n[k]++; t[k]+=ms; if (ms>m[k]) m[k]=ms
+                 if ($2 ~ /\.ts$/ && ms>2000) late++ }
+               END { for (k in n) printf "%d, %d, %d, %s\n", n[k], t[k]/n[k], m[k], k
+                     if (n["GET /hls/final-2026/seg-N.ts 200"]) printf "%d, 0, 0, video segments took longer to arrive than their 2 seconds of video\n", late }' server.log | sort -rn
+          echo "last video segment, last playlist, last score request:"
+          for what in '\.ts ' '\.m3u8 ' '/(live|score) '; do grep -E "$what" server.log | tail -1 | grep -oE 'at=[0-9.]+s' || echo "none"; done
+          echo "::group::Last 200 requests"
+          tail -n 200 server.log
+          echo "::endgroup::"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boundary-${{ matrix.version }}
+          path: |
+            shots/
+            server.log

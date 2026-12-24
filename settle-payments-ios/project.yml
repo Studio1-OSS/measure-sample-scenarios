@@ -1,0 +1,49 @@
+# Generate Settle.xcodeproj with XcodeGen:  brew install xcodegen && xcodegen
+name: Settle
+options:
+  bundleIdPrefix: dev.settledemo
+  deploymentTarget:
+    iOS: "16.0"
+
+packages:
+  Measure:
+    url: https://github.com/measure-sh/measure.git
+    revision: e03b0171b4ce820903f099f7ab6a630ff86239bf # tag ios-v0.19.1
+  SettleKit:
+    path: SettleKit
+
+configFiles:
+  Debug: Config/Settle.xcconfig
+  Release: Config/Settle.xcconfig
+
+targets:
+  Settle:
+    type: application
+    platform: iOS
+    sources: [Settle]
+    dependencies:
+      - package: Measure
+      - package: SettleKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.settledemo.Settle
+        MARKETING_VERSION: "2.5.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.10"
+    info:
+      path: Settle/Info.plist
+      properties:
+        CFBundleDisplayName: Settle
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.settledemo.Settle
+            CFBundleURLSchemes: [settle]
+        MeasureApiKey: $(MEASURE_API_KEY)
+        MeasureApiUrl: $(MEASURE_API_URL)
+        SettleGatewayUrl: $(SETTLE_GATEWAY_URL)
+        MeasureDataRegion: $(MEASURE_DATA_REGION)
+        MeasureRetention: $(MEASURE_RETENTION)
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true

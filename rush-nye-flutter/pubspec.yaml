@@ -1,0 +1,27 @@
+name: rush
+description: "Food delivery demo for monitoring a New Year's Eve hotfix with Measure and Shorebird."
+publish_to: 'none'
+
+# 1.0.0+1 is the store release. Fixes after that ship as Shorebird patches,
+# so this version does not change between patch 1 and patch 2.
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.14.0
+  measure_flutter: ^0.10.1
+  shorebird_code_push: ^2.0.7
+  http: ^1.7.0
+  uuid: ^4.7.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

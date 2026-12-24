@@ -1,0 +1,7 @@
+Settle.xcodeproj/
+Settle/Info.plist
+Config/Secrets.xcconfig
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
